@@ -416,21 +416,33 @@ function sizeText(a) {
 /* the label lies on the page as a print proof: its real size is on the dimension lines, and the width can be typed there */
 function drawSize() {
   const a = art(), [t, warn] = sizeText(a); if ($('mm') !== document.activeElement) $('mm').value = String(rd(a.w, 0));
-  $('mm-h').textContent = fmt(a.h, 0) + ' mm'; $('mm-t').replaceChildren(t + ' ', warn ? h('b', null, warn) : '');
+  $('mm-h').textContent = fmt(a.h, 0) + ' mm'; $('mm-t').replaceChildren(`Each square is 1 cm in print. ${t} `, warn ? h('b', null, warn) : ''); drawGrid();
+}
+/* the lines behind the label are one centimetre apart in print, counted from its top left corner */
+function drawGrid() {
+  const a = $('art'), p = $('paper'), w = a.firstElementChild?.getAttribute('width'); if (!w) return;
+  for (const [k, v] of [['--cm', 10 * w / art().w], ['--gx', a.offsetLeft - p.offsetLeft], ['--gy', a.offsetTop - p.offsetTop]]) p.style.setProperty(k, rd(v, 3) + 'px');
 }
 function fitPaper() {
-  const svg = $('art').firstElementChild, L = last.L; if (!L || !svg || !$('paper').clientWidth) return;
-  const tall = getComputedStyle($('stage')).position === 'sticky' ? Math.max(420, innerHeight - 350) / L.h : 9, k = Math.max(0.8, Math.min(($('paper').clientWidth - 58) / L.w, 1.78, Math.max(1.18, tall)));
-  svg.setAttribute('width', rd(L.w * k, 1)); svg.setAttribute('height', rd(L.h * k, 1));
+  const svg = $('art').firstElementChild, L = last.L, p = $('paper'); if (!L || !svg || !p.clientWidth) return;
+  const tall = getComputedStyle($('stage')).position === 'sticky' ? Math.max(420, innerHeight - 350) / L.h : 9, k = Math.max(0.8, Math.min((p.clientWidth - 2 * parseFloat(getComputedStyle(p).paddingLeft) - 54) / L.w, 1.78, Math.max(1.18, tall)));
+  svg.setAttribute('width', rd(L.w * k, 1)); svg.setAttribute('height', rd(L.h * k, 1)); drawGrid();
 }
 /* the same recipe on all five labels, at one scale, above the tool */
 let miniTimer = 0;
 const later = () => { clearTimeout(miniTimer); miniTimer = setTimeout(drawMinis, 160); };
+/* letters this small are drawn a little too wide: long lines are held inside the frame of the label */
+function tuck(svg) {
+  const v = svg.viewBox.baseVal, end = v.width + 2 * v.x - 4;
+  for (const t of svg.querySelectorAll('text')) if (t.textContent.length > 40 && !t.hasAttribute('text-anchor') && !t.hasAttribute('direction')) {
+    const x = +t.getAttribute('x'); if (x + t.getComputedTextLength() > end) { t.setAttribute('textLength', rd(end - x, 1)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+  }
+}
 function drawMinis() {
   const r = sum() ? cur : { ...sampleRecipes()[0] }, f = $('five');
   if (!f.children.length) f.replaceChildren(...Object.entries(REG).map(([k, x]) => { const b = h('button', { class: 'mini', type: 'button', 'aria-pressed': 'false', onclick: () => { pick(k); if ($('stage').getBoundingClientRect().top > innerHeight * 0.6) glide($('stage')); } }, h('span', null, x.tab), h('span', { class: 'art', 'aria-hidden': 'true' })); b.reg = k; return b; }));
   for (const b of f.children) {
-    const L = NFT.label(r, b.reg, ui.opt[b.reg]), a = b.lastElementChild; a.innerHTML = L.svg; b.style.setProperty('--w', rd(L.w * PT, 1)); b.setAttribute('aria-pressed', String(b.reg === ui.reg));
+    const L = NFT.label(r, b.reg, ui.opt[b.reg]), a = b.lastElementChild; a.innerHTML = L.svg; tuck(a.firstElementChild); b.style.setProperty('--w', rd(L.w * PT, 1)); b.setAttribute('aria-pressed', String(b.reg === ui.reg));
   }
 }
 
@@ -458,12 +470,22 @@ function checks(L) {
   if (ui.reg === 'in' && c.per100.fat >= 80) out.push(['This looks like an edible oil or fat.', 'In India these packs must also show mono and polyunsaturated fat, omega-3 and omega-6. Omega-3 and omega-6 are not calculated here.', []]);
   return out;
 }
+/* the strip of steps under the heading: what is filled in, and what is still to do */
+let todo = 0;
+function drawFlow(n = todo) {
+  todo = n; const s = sum() > 0, full = s && (!cur.batch || even()), c = cur.items.length, name = (cur.name || '').trim();
+  const say = (id, t, done) => { $(id).textContent = t; $(id).parentElement.classList.toggle('done', !!done); };
+  say('flow-1', name || 'Give it a name', name);
+  say('flow-2', !c ? 'Nothing added yet' : !s ? 'Fill in the % or weight' : full ? `${c} added, 100%` : `At ${pct(100 * sum() / whole())}%, not 100%`, full);
+  say('flow-3', !cur.serve ? 'Serving size is empty' : !cur.packs ? 'Servings per pack is empty' : `${fmt(cur.serve, 2)} ${cur.form} per serving`, cur.serve && cur.packs);
+  say('flow-4', !s ? 'Appears as you fill in' : n ? `${n} ${n === 1 ? 'thing' : 'things'} to check` : 'Ready to download', s && !n);
+}
 function drawChecks(L) {
   const all = L ? checks(L) : [];
   $('checks').replaceChildren(...(all.length ? all.map(([a, b, acts]) => h('li', null, icon('warn'), h('p', null, h('b', null, a), b ? ' ' + b : ''), h('span', { class: 'act' }, acts.map(([t, fn]) => h('button', { class: 'b', type: 'button', onclick: fn }, t)))))
     : [h('li', { class: 'fine-row' }, icon(L ? 'ok' : 'none'), L ? 'Nothing is missing for this label.' : 'Add a raw material first.')]));
   const gaps = L ? L.gaps.map(g => lower(NAMES[g.k])) : [];
-  $('flag').hidden = !all.length; $('flag-t').textContent = gaps.length ? `Incomplete: ${list(gaps, 4)}.` : `${all.length} ${all.length === 1 ? 'thing' : 'things'} to check before you print.`;
+  $('flag').hidden = !all.length; $('flag-t').textContent = gaps.length ? `Incomplete: ${list(gaps, 4)}.` : `${all.length} ${all.length === 1 ? 'thing' : 'things'} to check before you print.`; drawFlow(all.length);
 }
 
 /* ---------- calculation sheet ---------- */
@@ -573,7 +595,7 @@ on('del', 'click', () => {
   open(recipes[Math.min(i, recipes.length - 1)]);
   toast(`Deleted ${r.name || 'the recipe'}`, () => { if (filler) recipes = recipes.filter(x => x !== filler || x.items.length || x.name); recipes.splice(i, 0, r); cur = r; if (!r.sample) touch(); else if (key) { dirty.set(r.id, r); soon(0); } draw(); saveView(); });
 });
-on('name', 'input', e => { cur.name = e.target.value; touch(); drawBook(); });
+on('name', 'input', e => { cur.name = e.target.value; touch(); drawBook(); drawFlow(); });
 on('house', 'input', e => { cur.house = e.target.value.trim(); touch(); refresh(); });
 for (const k in FIELD) {
   on(k, 'input', e => { const s = e.target.value.trim(), x = s ? number(s) : 0; if (isNaN(x)) return e.target.setAttribute('aria-invalid', 'true'); e.target.removeAttribute('aria-invalid'); FIELD[k][1](x); touch(); refresh(); });
@@ -611,6 +633,7 @@ on('pickfile', 'change', async e => {
 });
 on('flag-b', 'click', () => { glide($('s-checks')); $('h-checks').focus({ preventScroll: true }); });
 on('jump', 'click', () => glide($('stage')));
+for (const b of $('flow').querySelectorAll('button')) b.addEventListener('click', () => { const e = $(b.dataset.to); glide(e); e.focus({ preventScroll: true }); });
 on('mail-b', 'click', () => copyText($('mail').textContent));
 on('d-ok', 'click', save); on('d-no', 'click', () => $('dlg').close()); on('d-incl', 'change', peek);
 on('d-reset', 'click', () => { const i = cur.items.indexOf(ed.it), n = FOODS.item(ed.it.f, ed.it.q); cur.items[i] = n; $('dlg').close(); touch(); drawRows(); refresh(); });

@@ -10,14 +10,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400..800&family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400..800&family=Archivo:wdth,wght@100..125,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div class="gate" id="gate">
   <div class="gate-in">
-    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#1c5d38"/><path d="M8 9.5h18" stroke="#fff" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#fff" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#f5b615" stroke-width="3.4"/></svg>
+    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="2" fill="#0b50f5"/><path d="M8 9.5h18" stroke="#fff" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#fff" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#7ea6ff" stroke-width="3.4"/></svg>
     <h1>Food Compliance and Regulatory</h1>
     <p>Enter the password to open it.</p>
     <label class="f" for="pw"><span>Password</span></label>
@@ -30,7 +30,7 @@
 
 <div id="site" hidden>
 <header class="bar" id="bar"><div class="wrap">
-  <a class="brand" href="#label-maker"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#1c5d38"/><path d="M8 9.500h18" stroke="#fff" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#fff" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#f5b615" stroke-width="3.4"/></svg>Food Compliance and Regulatory</a>
+  <a class="brand" href="#label-maker"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="2" fill="#0b50f5"/><path d="M8 9.500h18" stroke="#fff" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#fff" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#7ea6ff" stroke-width="3.4"/></svg>Food Compliance and Regulatory</a>
   <nav class="nav" id="nav" aria-label="Pages">
     <a href="#label-maker">Label maker</a>
     <a href="#label-check">Label photo check</a>
@@ -50,17 +50,27 @@
     <div class="five" id="five" role="group" aria-label="This recipe on each label"></div>
   </div></div>
 
+  <nav class="flow" id="flow" aria-label="Steps"><ol class="wrap">
+    <li><button type="button" data-to="h-book"><b>Recipe</b><span id="flow-1"></span></button></li>
+    <li><button type="button" data-to="h-ing"><b>Raw materials</b><span id="flow-2"></span></button></li>
+    <li><button type="button" data-to="h-yield"><b>Cooking and serving</b><span id="flow-3"></span></button></li>
+    <li><button type="button" data-to="h-label"><b>Label</b><span id="flow-4"></span></button></li>
+  </ol></nav>
+
   <div class="wrap tool">
     <div class="make">
+      <section class="sec" aria-labelledby="h-book">
+      <h2 class="step" id="h-book" tabindex="-1">Recipe</h2>
       <div class="book">
-        <label class="f"><span>Recipe</span><select id="recipe"></select></label>
+        <label class="f"><span>Saved recipes</span><select id="recipe"></select></label>
         <div class="acts"><button class="t" type="button" id="new">New</button><button class="t" type="button" id="copy">Make a copy</button><button class="t" type="button" id="del">Delete</button></div>
       </div>
       <p class="sample" id="sample" hidden>This is a sample recipe. Change it, or press New to start your own.</p>
       <label class="f name"><span>Product name</span><input id="name" autocomplete="off" maxlength="120"></label>
+      </section>
 
       <section class="sec" aria-labelledby="h-ing">
-        <h2 id="h-ing">Raw materials</h2>
+        <h2 class="step" id="h-ing" tabindex="-1">Raw materials</h2>
         <p class="s">Type a raw material and pick it from the list. Fill in its % or its weight, and the other one follows.</p>
         <div class="rm-box"><table class="rm" id="rm">
           <thead>
@@ -83,7 +93,7 @@
       </section>
 
       <section class="sec" aria-labelledby="h-yield">
-        <h2 id="h-yield">Cooking and serving</h2>
+        <h2 class="step" id="h-yield" tabindex="-1">Cooking and serving</h2>
         <fieldset class="pick"><legend class="vh">How the product is sold</legend>
           <label class="chk"><input type="radio" name="form" value="g"> Sold by weight (g)</label>
           <label class="chk"><input type="radio" name="form" value="ml"> Sold by volume (ml)</label>
@@ -99,27 +109,10 @@
         </div>
       </section>
 
-      <section class="sec" id="s-checks" aria-labelledby="h-checks">
-        <h2 id="h-checks" tabindex="-1">Checks before you print</h2>
-        <ul class="list" id="checks"></ul>
-      </section>
-
-      <section class="sec" aria-labelledby="h-sheet">
-        <h2 id="h-sheet">Calculation sheet</h2>
-        <p class="s" id="sheet-t"></p>
-        <div class="wide" tabindex="0" role="region" aria-labelledby="h-sheet"><table class="plain sheet" id="sheet"></table></div>
-        <div class="under-rm"><button class="b file" type="button" id="csv">Download CSV</button></div>
-      </section>
-
-      <section class="sec" aria-labelledby="h-data">
-        <h2 id="h-data">Backup</h2>
-        <p class="s">A backup file holds every recipe and every raw material you added. Open it on another computer to carry on there.</p>
-        <div class="row"><button class="b file" type="button" id="backup">Save a backup file</button><button class="b" type="button" id="restore">Open a backup file</button><input type="file" id="pickfile" accept=".json,application/json" class="vh" tabindex="-1" aria-label="Backup file"></div>
-      </section>
     </div>
 
     <section class="stage" id="stage" aria-labelledby="h-label">
-      <h2 id="h-label">Label</h2>
+      <h2 class="step" id="h-label" tabindex="-1">Label</h2>
       <div class="tabs" role="tablist" aria-label="Country or region" id="tabs"></div>
       <p class="rule" id="rule"></p>
       <div class="paper" id="paper" role="tabpanel" tabindex="0">
@@ -142,6 +135,27 @@
         <ul class="notes" id="notes"></ul>
       </div>
     </section>
+
+    <div class="rest">
+      <section class="sec" id="s-checks" aria-labelledby="h-checks">
+        <h2 id="h-checks" tabindex="-1">Checks before you print</h2>
+        <ul class="list" id="checks"></ul>
+      </section>
+
+      <section class="sec" aria-labelledby="h-sheet">
+        <h2 id="h-sheet">Calculation sheet</h2>
+        <p class="s" id="sheet-t"></p>
+        <div class="wide" tabindex="0" role="region" aria-labelledby="h-sheet"><table class="plain sheet" id="sheet"></table></div>
+        <div class="under-rm"><button class="b file" type="button" id="csv">Download CSV</button></div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-data">
+        <h2 id="h-data">Backup</h2>
+        <p class="s">A backup file holds every recipe and every raw material you added. Open it on another computer to carry on there.</p>
+        <div class="row"><button class="b file" type="button" id="backup">Save a backup file</button><button class="b" type="button" id="restore">Open a backup file</button><input type="file" id="pickfile" accept=".json,application/json" class="vh" tabindex="-1" aria-label="Backup file"></div>
+      </section>
+    </div>
+
   </div>
   <button class="b main jump" type="button" id="jump" hidden>See the label</button>
 </main>
@@ -155,7 +169,7 @@
   <div class="wrap">
     <div class="steps">
       <section aria-labelledby="h-photos">
-        <h2 id="h-photos">Photos of the label</h2>
+        <h2 class="step" id="h-photos">Photos of the label</h2>
         <div class="drop" id="drop">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.5 1.5 0 0 1 5.5 7h2.300l1.4-2.200h5.600L16.2 7h2.300A1.5 1.5 0 0 1 20 8.500v9a1.5 1.5 0 0 1-1.5 1.500h-13A1.5 1.5 0 0 1 4 17.500z"/><circle cx="12" cy="12.7" r="3.4"/></svg>
           <strong>Drop photos here, or paste them</strong>
@@ -167,7 +181,7 @@
         <ul class="shots" id="shots"></ul>
       </section>
       <section aria-labelledby="h-pack">
-        <h2 id="h-pack">About the pack</h2>
+        <h2 class="step" id="h-pack">About the pack</h2>
         <div class="about">
           <label class="f full"><span>Type of food</span><select id="k-kind"></select></label>
           <fieldset class="also full" id="k-flags"><legend class="vh">Also</legend></fieldset>
@@ -186,7 +200,7 @@
 
     <section class="key" id="key-s" aria-labelledby="h-key" hidden>
       <div class="key-a">
-      <h2 id="h-key">Your Claude API key</h2>
+      <h2 class="step" id="h-key">Your Claude API key</h2>
       <p>Claude reads the photos, and each check is charged to your own API key. Without a key you can go through the checklist by hand.</p>
       <div class="key-in">
         <label class="f"><span>API key</span><input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="400" enterkeyhint="done" data-1p-ignore data-bwignore data-lpignore="true" aria-describedby="key-e"></label>
@@ -280,7 +294,7 @@
 </main>
 
 <footer class="foot" id="foot"><div class="wrap">
-  <div class="who"><p class="brand"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#fff"/><path d="M8 9.5h18" stroke="#1c5d38" stroke-width="4"/><path d="M8 16h18M8 20.5h18M8 25h11" stroke="#1c5d38" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#f5b615" stroke-width="3.4"/></svg>Food Compliance and Regulatory</p><p>Nutrition labels worked out from your recipe, and label photos checked against the FSSAI rules.</p></div>
+  <div class="who"><p class="brand"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="2" fill="#fff"/><path d="M8 9.5h18" stroke="#0b50f5" stroke-width="4"/><path d="M8 16h18M8 20.5h18M8 25h11" stroke="#0b50f5" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#7ea6ff" stroke-width="3.4"/></svg>Food Compliance and Regulatory</p><p>Nutrition labels worked out from your recipe, and label photos checked against the FSSAI rules.</p></div>
   <div class="mailbox"><h2>Contact</h2><ul><li><a id="mail" href="mailto:kutiniyal@gmail.com">kutiniyal@gmail.com</a></li><li><button class="t" type="button" id="mail-b">Copy e-mail address</button></li></ul></div>
   <div><h2>Pages</h2><ul><li><a href="#label-maker">Label maker</a></li><li><a href="#label-check">Label photo check</a></li><li><a href="#rules-and-data">Rules and data</a></li></ul></div>
   <div><h2>Sources</h2><ul><li><a href="https://fssai.gov.in/food-law/regulations" target="_blank" rel="noopener">FSSAI regulations</a></li><li><a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a></li><li id="ft-ifct">Indian Food Composition Tables 2017, NIN</li></ul></div>

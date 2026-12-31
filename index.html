@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Food Compliance and Regulatory</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-vP4jHKxsbXUMOq2P7A7b7jby4DToqasSJdMEEBtnOsg='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com 'sha256-vP4jHKxsbXUMOq2P7A7b7jby4DToqasSJdMEEBtnOsg='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://PROJECT.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Make nutrition facts tables from a recipe for India (FSSAI), the EU, the USA, Australia and New Zealand, and the Middle East, and check photos of a food label against the FSSAI rules.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,15 +15,32 @@
 </head>
 <body>
 
-<div class="gate" id="gate">
-  <div class="gate-in">
-    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="2" fill="#0b50f5"/><path d="M8 9.5h18" stroke="#fff" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#fff" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#7ea6ff" stroke-width="3.4"/></svg>
-    <h1>Food Compliance and Regulatory</h1>
-    <p>Enter the password to open it.</p>
-    <label class="f" for="pw"><span>Password</span></label>
-    <div class="pw"><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="pw-e"><button class="b" type="button" id="pw-see" aria-pressed="false">Show</button></div>
-    <p class="err" id="pw-e" role="alert"></p>
-    <button class="b main" type="button" id="pw-go">Open</button>
+<div class="gate login" id="gate">
+  <div class="hall">
+    <div class="pitch">
+      <p class="brand"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="2" fill="#fff"/><path d="M8 9.5h18" stroke="#0b50f5" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#0b50f5" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#7ea6ff" stroke-width="3.4"/></svg>Food Compliance and Regulatory</p>
+      <h1>Your recipe in, a nutrition label out</h1>
+      <p>Made to the rules of India (FSSAI), the EU, the USA, Australia and New Zealand, and the Middle East.</p>
+      <div class="specimen" id="specimen" aria-hidden="true"></div>
+    </div>
+    <div class="gate-in">
+      <p class="opening" role="status">Opening your account…</p>
+      <form id="lg" novalidate>
+        <div class="two-way" id="lg-tabs"><button type="button" id="lg-in" aria-pressed="true">Log in</button><button type="button" id="lg-up" aria-pressed="false">Sign up</button></div>
+        <h2 id="lg-h" class="vh">Log in</h2>
+        <p id="lg-p"></p>
+        <p class="warnbox" id="lg-web" hidden>Google login does not work inside this app. Open the site in Chrome or Safari, or use an e-mail address and a password.</p>
+        <button class="b google" type="button" id="lg-google"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.150-3.090-.380-4.550H24v9.020h12.940c-.580 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.480-1.450-.760-2.990-.760-4.590s.270-3.140.760-4.590l-7.980-6.190C.920 16.460 0 20.120 0 24c0 3.880.920 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>Continue with Google</button>
+        <p class="or" id="lg-or"><span>or with your e-mail</span></p>
+        <label class="f"><span>E-mail</span><input id="lg-m" type="email" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="lg-e"></label>
+        <div class="f" id="lg-w-f"><label for="lg-w">Password</label><div class="pw"><input id="lg-w" type="password" name="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="lg-tip lg-e"><button class="b" type="button" id="lg-see" aria-pressed="false" aria-label="Show the password">Show</button></div><p class="s" id="lg-tip" hidden>At least 8 characters.</p></div>
+        <p class="err" id="lg-e" role="alert"></p>
+        <button class="b main" type="submit" id="lg-go">Log in</button>
+        <button class="t" type="button" id="lg-lost">Forgot your password?</button>
+        <button class="t" type="button" id="lg-back" hidden>Back to log in</button>
+        <p class="s" id="lg-law" hidden>Your e-mail address and your recipes are kept in a database at Google Firebase in Mumbai. You can delete your account and everything in it at any time.</p>
+      </form>
+    </div>
   </div>
   <footer class="gate-foot"><p>© <span class="year">2026</span> Food Compliance and Regulatory</p><p>Contact: <a href="mailto:kutiniyal@gmail.com">kutiniyal@gmail.com</a></p></footer>
 </div>
@@ -33,10 +50,11 @@
   <a class="brand" href="#label-maker"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="2" fill="#0b50f5"/><path d="M8 9.500h18" stroke="#fff" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#fff" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#7ea6ff" stroke-width="3.4"/></svg>Food Compliance and Regulatory</a>
   <nav class="nav" id="nav" aria-label="Pages">
     <a href="#label-maker">Label maker</a>
-    <a href="#label-check">Label photo check</a>
-    <a href="#rules-and-data">Rules and data</a>
+    <a href="#my-recipes">My recipes</a>
+    <a href="#label-check">Photo check</a>
+    <a href="#rules-and-data">Rules</a>
   </nav>
-  <div class="end"><span class="s" id="where" aria-live="off"></span><button class="t" type="button" id="lock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock</button></div>
+  <div class="end"><span class="s" id="where" aria-live="off"></span><button class="me" type="button" id="me" aria-haspopup="dialog"><span id="me-i" aria-hidden="true"></span>Account</button></div>
 </div></header>
 
 <!-- ==================== label maker ==================== -->
@@ -66,7 +84,7 @@
         <div class="acts"><button class="t" type="button" id="new">New</button><button class="t" type="button" id="copy">Make a copy</button><button class="t" type="button" id="del">Delete</button></div>
       </div>
       <p class="sample" id="sample" hidden>This is a sample recipe. Change it, or press New to start your own.</p>
-      <label class="f name"><span>Product name</span><input id="name" autocomplete="off" maxlength="120"></label>
+      <div class="name"><label class="f"><span>Product name</span><input id="name" autocomplete="off" maxlength="120"></label><button class="b main" type="button" id="save">Save recipe</button></div>
       </section>
 
       <section class="sec" aria-labelledby="h-ing">
@@ -107,6 +125,7 @@
           <label class="f"><span>Serving measure</span><input id="house" autocomplete="off" maxlength="40" placeholder="1 cup"></label>
           <label class="f"><span>Servings per pack</span><input id="packs" inputmode="decimal" autocomplete="off"><span class="s" id="pack-w"></span></label>
         </div>
+        <div class="saver"><button class="b main" type="button" id="save-2">Save recipe</button><p class="s" id="save-t"></p></div>
       </section>
 
     </div>
@@ -158,6 +177,20 @@
 
   </div>
   <button class="b main jump" type="button" id="jump" hidden>See the label</button>
+</main>
+
+<!-- ==================== my recipes ==================== -->
+<main id="v-mine" hidden>
+  <div class="band"><div class="wrap">
+    <h1 tabindex="-1">My recipes</h1>
+    <p>Every recipe you make is saved here. Open one to change it or to get its label.</p>
+  </div></div>
+  <div class="wrap">
+    <div class="shelf-top" id="shelf-w"><label class="f"><span>Search by product or raw material</span><input id="shelf-q" type="search" autocomplete="off"></label><button class="b main" type="button" id="shelf-new">New recipe</button></div>
+    <div class="none-yet" id="shelf-0"><h2>No saved recipes yet</h2><p>Start with a new recipe. It is saved while you type.</p><button class="b main" type="button" id="shelf-new-2">Start a new recipe</button></div>
+    <h2 class="shelf-n" id="shelf-n"></h2>
+    <ul class="shelf" id="shelf"></ul>
+  </div>
 </main>
 
 <!-- ==================== label photo check ==================== -->
@@ -287,7 +320,7 @@
         <p id="priv-r"></p>
         <p>Label photos stay on this page until you press “Check the label”. They then go straight from your browser to Anthropic, the company behind Claude, which reads them and normally deletes them within 30 days. This site has no server of its own and does not store them. The findings of the last check stay in this browser until you clear them.</p>
         <p>Your Claude API key is not part of this website. It stays in your browser, and only Anthropic receives it. If you let the browser remember it, anyone who uses this browser can run checks with it, so set a monthly maximum under <a href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noopener">spend limits</a>. The cost shown after a check is worked out from Claude’s prices of December 2026.</p>
-        <p>The password keeps casual visitors out. Someone who can open the page and read its code could get past it, so do not rely on it alone for secret recipes.</p>
+        <p>Google Firebase also looks after the login. This site never sees your password: it goes straight to Firebase, which keeps it in scrambled form. With Google login the site receives your name, e-mail address and profile picture link from Google, and shows only the first letter and the address.</p>
       </div>
     </section>
   </div>
@@ -296,7 +329,7 @@
 <footer class="foot" id="foot"><div class="wrap">
   <div class="who"><p class="brand"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="2" fill="#fff"/><path d="M8 9.5h18" stroke="#0b50f5" stroke-width="4"/><path d="M8 16h18M8 20.5h18M8 25h11" stroke="#0b50f5" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#7ea6ff" stroke-width="3.4"/></svg>Food Compliance and Regulatory</p><p>Nutrition labels worked out from your recipe, and label photos checked against the FSSAI rules.</p></div>
   <div class="mailbox"><h2>Contact</h2><ul><li><a id="mail" href="mailto:kutiniyal@gmail.com">kutiniyal@gmail.com</a></li><li><button class="t" type="button" id="mail-b">Copy e-mail address</button></li></ul></div>
-  <div><h2>Pages</h2><ul><li><a href="#label-maker">Label maker</a></li><li><a href="#label-check">Label photo check</a></li><li><a href="#rules-and-data">Rules and data</a></li></ul></div>
+  <div><h2>Pages</h2><ul><li><a href="#label-maker">Label maker</a></li><li><a href="#my-recipes">My recipes</a></li><li><a href="#label-check">Photo check</a></li><li><a href="#rules-and-data">Rules</a></li></ul></div>
   <div><h2>Sources</h2><ul><li><a href="https://fssai.gov.in/food-law/regulations" target="_blank" rel="noopener">FSSAI regulations</a></li><li><a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a></li><li id="ft-ifct">Indian Food Composition Tables 2017, NIN</li></ul></div>
 </div>
 <div class="base"><div class="wrap"><p>© <span class="year">2026</span> Food Compliance and Regulatory</p><p>The figures and the photo check are an aid. They do not replace a lab report or advice on food law.</p></div></div>
@@ -330,9 +363,32 @@
   </div>
 </dialog>
 
+<dialog id="me-d" class="small" aria-labelledby="me-h">
+  <div>
+    <h2 id="me-h">Your account</h2>
+    <div id="me-a">
+      <p class="mail" id="me-mail"></p>
+      <p class="s" id="me-way"></p>
+      <div class="warnbox" id="me-check" hidden><p>Your e-mail address is not confirmed yet. Press the link in the e-mail you got, so that you can always get a new password.</p><button class="t" type="button" id="me-again">Send the link again</button></div>
+      <div class="end-row"><button class="b main" type="button" id="me-out">Log out</button><button class="b" type="button" id="me-new">Change password</button><button class="b" type="button" id="me-x">Close</button></div>
+      <button class="t bad" type="button" id="me-del">Delete my account</button>
+    </div>
+    <div id="me-b" hidden>
+      <h3>Delete your account?</h3>
+      <p id="me-what"></p>
+      <button class="t" type="button" id="me-keep">Save a backup file first</button>
+      <div class="f" id="me-w-f"><label for="me-w">Your password, to be sure it is you</label><div class="pw"><input id="me-w" type="password" autocomplete="current-password" maxlength="200" aria-describedby="me-e"><button class="b" type="button" id="me-see" aria-pressed="false" aria-label="Show the password">Show</button></div></div>
+      <div class="end-row"><button class="b" type="button" id="me-no">Keep my account</button><button class="b red" type="button" id="me-yes">Delete everything</button></div>
+    </div>
+    <p class="err" id="me-e" role="alert"></p>
+  </div>
+</dialog>
+
 <p class="lost" id="lost" role="alert" hidden>Part of this page did not load. Check your connection and reload the page.</p>
 <script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' && !('later' in e.target.dataset)) document.getElementById('lost').hidden = false; }, true);</script>
-<script src="gate.js"></script>
+<script src="vendor/firebase.js"></script>
+<script src="firebase-config.js"></script>
+<script src="account.js"></script>
 <script src="data/usda-fdc.js"></script>
 <script src="labels.js"></script>
 <script src="foods.js"></script>

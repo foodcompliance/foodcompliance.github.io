@@ -1,0 +1,17 @@
+rules_version = '2';
+// Every user can read and write only their own recipes and raw materials. Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{user}/saved/{id} {
+      function own() { return request.auth != null && request.auth.uid == user; }
+      function fits(d) {
+        return id.matches('^[A-Za-z0-9_-]{1,60}$') && d.t is number && d.name is string && d.name.size() <= 120
+          && (d.kind == 'recipe'
+            ? d.items is list && d.items.size() <= 200 && d.keys().hasOnly(['kind', 'id', 't', 'name', 'items', 'loss', 'final', 'batch', 'form', 'dens', 'serve', 'house', 'packs'])
+            : d.kind == 'ingredient' && d.v is map && d.v.size() <= 60 && d.keys().hasOnly(['kind', 'f', 't', 'name', 'src', 'q', 'v', 'add', 'nf', 'nat', 'fl', 'as', 'ed', 'okAdd']));
+      }
+      allow read, delete: if own();
+      allow create, update: if own() && fits(request.resource.data);
+    }
+  }
+}

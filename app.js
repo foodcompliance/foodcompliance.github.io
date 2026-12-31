@@ -86,10 +86,11 @@ function settle(id) {
 }
 
 /* ---------- saving ----------
-   As an ordinary website everything stays in this browser. As a page on claude.ai the recipes go to the viewer's own
-   private store instead, one document each. Nothing is written there before it has been read once. */
-const hosted = !!window.claude?.use;
-let key = hosted ? '' : KEY, localOk = true, files = true, timer = 0;      // key: where this browser keeps the recipes, '' = not here
+   With a login (account.js) the recipes go to the user's account. On claude.ai they go to the viewer's own
+   private store, and without either of them they stay in this browser. An account and a store hold one document for each
+   recipe and each own raw material. Nothing is written there before it has been read once. */
+const hosted = !!window.claude?.use, account = hosted ? null : window.ACCOUNT || null, online = hosted || !!account, LEFT = KEY + '-unsaved';
+let key = online ? '' : KEY, moving = false, left = false, localOk = true, files = true, timer = 0;      // key: where this browser keeps the recipes, '' = not here
 const dirty = new Map();                                      // changes still to save: id -> object, or null when deleted
 const cloud = { col: null, read: false, note: '', busy: new Set(), known: new Set(), gone: new Set(), held: null };      // known: seen in the store before
 const parse = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
@@ -103,8 +104,15 @@ const here = () => {
 /* a stored document back to a recipe or ingredient */
 const revive = d => { const o = d.data(), own = o?.kind === 'ingredient'; return !o || !(own ? /^C[\w-]{1,60}$/ : /^[\w-]{1,60}$/).test(d.id) ? null : own ? cleanMine({ ...o, f: d.id }) : cleanRecipe({ ...o, id: d.id }); };
 
+/* what the account has not confirmed yet is noted in this browser too, so that closing the page loses nothing */
+function note() {
+  if (!account) return; const ids = new Set(left ? [] : [...dirty.keys(), ...cloud.busy]);
+  if (ids.size) write(LEFT, { user: account.id, docs: [...ids].map(id => [...recipes, ...mine].find(o => docId(o) === id && !o.sample) || { gone: id }) });
+  else try { localStorage.removeItem(LEFT); } catch { /* nothing was noted either */ }
+}
 function load(kept) {
   kept ||= {};
+  const rest = account ? stored(LEFT) : {}; if (rest.user && rest.user === account.id && Array.isArray(rest.docs)) { kept.unsaved = rest.docs.filter(o => o && !o.gone); rest.docs.forEach(o => { if (o?.gone) dirty.set(String(o.gone), null); }); }
   const view = stored(KEY + '-view'), u = kept.ui || view.ui;
   for (const d of here()) { const o = revive(d); if (o) { take(o); cloud.known.add(d.id); } }
   for (const o of Array.isArray(kept.unsaved) ? kept.unsaved : []) { const c = o?.id ? cleanRecipe(o) : cleanMine(o); if (take(c)) dirty.set(docId(c), c); }
@@ -122,9 +130,9 @@ function saveHere() {
 }
 function status() {
   const file = files ? ' Keep a backup file.' : '', bad = key ? !localOk : !!cloud.note;
-  $('where').textContent = key ? (localOk ? 'Recipes are saved in this browser.' : 'This browser blocks saving.' + file)
-    : cloud.note ? cloud.note + file : !cloud.read ? 'Opening your saved recipes…' : cloud.busy.size || dirty.size ? 'Saving…' : 'Recipes are saved to your account, private to you.';
-  $('where').classList.toggle('bad', bad);
+  const t = key ? (localOk ? 'Recipes are saved in this browser.' : 'This browser blocks saving.' + file)
+    : cloud.note ? cloud.note + file : !cloud.read ? 'Opening your saved recipes…' : !cloud.busy.size && !dirty.size ? 'All changes are saved in your account.' : navigator.onLine === false ? 'No internet. Changes are saved when it is back.' : 'Saving…';
+  for (const id of ['where', 'save-t']) { $(id).textContent = t; $(id).classList.toggle('bad', bad); }
 }
 const soon = ms => { clearTimeout(timer); timer = setTimeout(flush, ms); };
 function touch(o = cur) {
@@ -136,7 +144,7 @@ function drop(o) { if (o.sample ? !key : !o.t) return; dirty.set(docId(o), null)
 function flush() {
   clearTimeout(timer); timer = 0; saveView();
   if (key) saveHere(); else if (cloud.read) for (const [id, o] of dirty) { if (cloud.busy.size > 3) break; if (!cloud.busy.has(id)) { dirty.delete(id); put(id, o); } }
-  status();
+  note(); status();
 }
 /* one write at a time per document, a few documents at once; later changes wait in "dirty" */
 async function put(id, o) {
@@ -147,17 +155,32 @@ async function put(id, o) {
     cloud.note = '';
   } catch (e) {
     again = e?.code === 'unavailable' || e?.code === 'resource_exhausted';      // only these can succeed later
-    const note = again ? 'Not saved yet. Trying again.' : e?.code === 'quota_exceeded' ? 'Not saved: your storage is full.' : 'This view cannot save to your account.';
+    const note = again ? 'Not saved yet. Trying again.' : e?.code === 'quota_exceeded' ? 'Not saved: your storage is full.' : account ? 'The database refused the last change, so it is not saved. Log out and in again.' : 'This view cannot save to your account.';
     if (!again && note !== cloud.note) toast(note); cloud.note = note;
   }
   cloud.busy.delete(id); if (again && !dirty.has(id)) dirty.set(id, o);
   if (dirty.size && !timer) soon(again ? 12000 + Math.random() * 6000 : 0);
-  status();
+  if (moving && !dirty.size && !cloud.busy.size && !cloud.note) { moving = false; try { localStorage.removeItem(KEY); } catch { /* it stays, and is simply found again */ } }
+  note(); status();
+}
+/* true once everything is saved, false when that takes too long or cannot work */
+const settled = async (ms = 8000) => {
+  for (const end = Date.now() + ms; ; await new Promise(ok => setTimeout(ok, 60))) { if (key ? !timer : cloud.read && !timer && !dirty.size && !cloud.busy.size) return key ? localOk : !cloud.note; if (Date.now() > end) return false; }
+};
+/* recipes made in this browser before there was a login move to the account of the first user who logs in here */
+function adopt() {
+  const old = stored(KEY); let n = 0; if (!Array.isArray(old.recipes) && !Array.isArray(old.mine)) return;
+  const add = o => { o.t ||= 1; if (!take(o)) return 0; dirty.set(docId(o), o); return 1; };
+  for (const o of Array.isArray(old.mine) ? old.mine : []) add(cleanMine(o));
+  for (const o of Array.isArray(old.recipes) ? old.recipes : []) { const r = cleanRecipe(o); if (!r.sample && (r.name || r.items.length)) n += add(r); }
+  moving = true; if (!dirty.size) { moving = false; try { localStorage.removeItem(KEY); } catch { /* found again next time */ } }
+  if (n) { settle(cur.sample ? '' : cur.id); draw(); toast(`${n} ${n === 1 ? 'recipe' : 'recipes'} from this browser ${n === 1 ? 'is' : 'are'} now in your account.`); } else FOODS.setMine(mine);
 }
 /* bring in what the store holds; anything still to be saved here wins */
 function merge(docs, first) {
   const seen = new Set(), was = cur, own = id => dirty.has(id) || cloud.busy.has(id) || (id === was.id && $('dlg').open); let changed = false;
   for (const d of docs) {
+    if (first && dirty.get(d.id)?.t < d.data()?.t) dirty.delete(d.id);      // changed on another device since
     if (cloud.gone.has(d.id)) continue;
     seen.add(d.id); if (!d.metadata?.hasPendingWrites) cloud.known.add(d.id);
     const o = own(d.id) ? null : revive(d); if (o && take(o)) changed = true;
@@ -169,26 +192,30 @@ function merge(docs, first) {
   if (first) settle(dirty.has(was.id) ? was.id : want);
   else { if (!recipes.length) recipes = sampleRecipes(); cur = recipes.find(r => r.id === was.id) || recipes[0]; FOODS.setMine(mine); }
   if (cur === was) drawBook(); else draw(cur.id !== was.id);
+  shelf();
 }
 /* while an ingredient is being edited, hold the news back until the window closes */
 function arrive(docs) {
   if ($('dlg').open) { cloud.held = docs; return; }
   const first = !cloud.read; cloud.held = null; cloud.read = true; if (first) cloud.note = '';
-  merge(docs, first); if (first) flush();
+  merge(docs, first); if (first) { if (account) adopt(); flush(); }
 }
 async function connect() {
-  if (!hosted) return;
+  if (!online) return;
   const browser = () => {                                     // no account in this view: use the browser
     const was = cur; clearTimeout(late); cloud.note = ''; key = KEY; recipes = recipes.filter(r => !r.sample); load(); draw(cur.id !== was.id); flush();
   };
   const late = setTimeout(() => { cloud.note = 'Your saved recipes cannot be reached yet.'; status(); }, 10000);
   try {
-    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), id = db && user && await user.id();
-    if (!id) return browser();
-    cloud.col = db.collection('data/users/' + id);
+    if (account) cloud.col = account.store();
+    else {
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), id = db && user && await user.id();
+      if (!id) return browser();
+      cloud.col = db.collection('data/users/' + id);
+    }
     cloud.col.onSnapshot(s => { if (!s.metadata.fromCache) { clearTimeout(late); arrive(s.docs); } },      // a cached answer is not confirmed by the store yet
       () => { clearTimeout(late); cloud.read = false; cloud.note = 'Your account cannot be reached, so changes are not saved.'; status(); });
-  } catch { browser(); }
+  } catch { if (!account) return browser(); clearTimeout(late); cloud.note = 'Your account cannot be reached, so changes are not saved.'; status(); }
 }
 
 /* ---------- files ---------- */
@@ -229,8 +256,8 @@ async function copyText(t) {
 
 /* ---------- messages ---------- */
 let toastTimer = 0;
-function toast(t, undo) {
-  $('toast-t').textContent = t; $('toast-b').hidden = !undo; $('toast-b').onclick = undo ? () => { $('toast').hidden = true; undo(); } : null;
+function toast(t, undo, say = 'Undo') {
+  $('toast-t').textContent = t; $('toast-b').textContent = say; $('toast-b').hidden = !undo; $('toast-b').onclick = undo ? () => { $('toast').hidden = true; undo(); } : null;
   $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 9000 : 3500);
 }
 
@@ -239,9 +266,45 @@ let book = '';
 function drawBook() {
   const all = recipes.map(r => [r.id, (r.name || 'No name yet') + (r.sample ? ' (sample)' : '')]), now = JSON.stringify(all);
   if (now !== book) { book = now; $('recipe').replaceChildren(...all.map(([value, t]) => h('option', { value }, t))); } $('recipe').value = cur.id;
-  $('sample').hidden = !cur.sample;
+  $('sample').hidden = !cur.sample; shelf();
 }
 function open(r) { cur = r; opened.clear(); auto = null; draw(); saveView(); }
+/* ---------- my recipes ---------- */
+const shelf = () => { if (view === 'my-recipes') drawShelf(); };
+const day = t => { const d = new Date(t), n = new Date(), near = d.toDateString() === n.toDateString(); return near ? 'Today, ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+function drawShelf() {
+  const own = recipes.filter(r => r.t && !r.sample).sort((a, b) => b.t - a.t), all = own.length ? own : recipes.filter(r => r.sample), q = $('shelf-q').value.trim().toLowerCase();
+  const hit = all.filter(r => !q || [r.name, ...r.items.flatMap(i => [i.name, i.as])].some(x => x?.toLowerCase().includes(q)));
+  $('shelf-w').hidden = !own.length; $('shelf-0').hidden = own.length > 0 || (online && !cloud.read);
+  $('shelf-n').textContent = online && !cloud.read ? 'Opening your saved recipes…' : !own.length ? 'Samples to look at' : q ? `${hit.length} of ${own.length} recipes` : `${own.length} ${own.length === 1 ? 'recipe' : 'recipes'}`;
+  $('shelf').hidden = !hit.length || (online && !cloud.read);
+  $('shelf').replaceChildren(...hit.map(r => {
+    const s = r.items.reduce((a, i) => a + i.q, 0), c = s ? NFT.calc(r, ui.reg) : null, name = r.name || 'No name yet', at = r.batch ? 100 * s / r.batch : s ? 100 : 0;
+    const what = !r.items.length ? 'No raw materials yet' : list(r.items.toSorted((a, b) => b.q - a.q).map(i => i.as || i.name), 4), off = Math.abs(at - 100) >= 0.05;
+    return h('li', { class: r === cur ? 'now' : null },
+      h('div', { class: 'what' }, h('button', { class: 'go-to', type: 'button', onclick: () => choose(r) }, name), h('p', { class: 's' }, what)),
+      h('dl', null, h('div', null, h('dt', null, 'Energy'), h('dd', null, c && c.weight ? `${fmt(c.per100.kcal, 0)} kcal` : 'Not known', c && c.weight ? h('small', null, ` in 100 ${r.form}`) : '')),
+        h('div', { class: off ? 'bad' : null }, h('dt', null, 'Total'), h('dd', null, `${fmt(at, 2)}%`)), h('div', null, h('dt', null, 'Changed'), h('dd', null, r.t ? day(r.t) : 'Sample'))),
+      h('div', { class: 'acts' }, h('button', { class: 'b', type: 'button', 'aria-label': `Open ${name}`, onclick: () => choose(r) }, 'Open'),
+        h('button', { class: 't', type: 'button', 'aria-label': `Make a copy of ${name}`, onclick: () => { twin(r); choose(cur); } }, 'Copy'), r.sample ? '' : h('button', { class: 't', type: 'button', 'aria-label': `Delete ${name}`, onclick: () => discard(r) }, 'Delete')));
+  }));
+}
+/* opens a recipe in the label maker, at its first step */
+let landing = '';
+function choose(r) { if (r !== cur) open(r); landing = 'h-book'; if (view === 'label-maker') route(); else location.hash = '#label-maker'; }
+function twin(r) { const { sample, ...d } = structuredClone(r), n = { ...d, id: uid('r'), name: (r.name || 'No name') + ' copy' }; recipes.push(n); cur = n; touch(); draw(); }
+function discard(r) {
+  const was = cur, i = recipes.indexOf(r); recipes.splice(i, 1); drop(r);
+  const filler = recipes.length ? null : blank(); if (filler) recipes.push(filler);
+  if (r === was) open(recipes[Math.min(i, recipes.length - 1)]); else drawBook();
+  toast(`Deleted ${r.name || 'the recipe'}`, () => { if (filler) recipes = recipes.filter(x => x !== filler || x.items.length || x.name); recipes.splice(i, 0, r); cur = r; if (!r.sample) touch(); else if (key) { dirty.set(r.id, r); soon(0); } draw(); saveView(); });
+}
+async function saveNow() {
+  if (!cur.name.trim()) { $('name').setAttribute('aria-invalid', 'true'); $('name').scrollIntoView({ block: 'center' }); $('name').focus({ preventScroll: true }); return toast('Give the recipe a name, then save it.'); }
+  const name = cur.name.trim(); if (!cur.t || cur.sample) touch(); flush();
+  $('save').disabled = $('save-2').disabled = true; const ok = await settled(); $('save').disabled = $('save-2').disabled = false;
+  toast(ok ? `${name} is saved.` : 'Not saved yet. The page keeps trying while it is open.', ok ? () => { location.hash = '#my-recipes'; } : null, 'See my recipes');
+}
 const blank = () => ({ id: uid('r'), t: 0, name: '', items: [], loss: 0, final: null, batch: null, form: 'g', dens: 1, serve: 0, house: '', packs: 0 });
 
 /* ---------- raw material table ---------- */
@@ -574,13 +637,13 @@ function save() {
 }
 
 /* ---------- pages ---------- */
-const VIEWS = { 'label-maker': 'v-make', 'label-check': 'v-check', 'rules-and-data': 'v-rules' };
+const VIEWS = { 'label-maker': 'v-make', 'my-recipes': 'v-mine', 'label-check': 'v-check', 'rules-and-data': 'v-rules' };
 let view = '';
 function route(quiet) {
-  const id = location.hash.slice(1), v = VIEWS[id] ? id : 'label-maker'; if (v === view) return; view = v;
+  const id = location.hash.slice(1), v = VIEWS[id] ? id : 'label-maker', to = v === 'label-maker' && landing; landing = ''; if (v === view && !to) return; view = v;
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
   for (const a of $('nav').children) if (a.hash === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-  fitPaper(); if (!quiet) { scrollTo(0, 0); $(VIEWS[v]).querySelector('h1').focus({ preventScroll: true }); }
+  shelf(); fitPaper(); if (to) { $(to).scrollIntoView(); $(to).focus({ preventScroll: true }); } else if (!quiet) { scrollTo(0, 0); $(VIEWS[v]).querySelector('h1').focus({ preventScroll: true }); }
 }
 
 /* ---------- wiring ---------- */
@@ -588,14 +651,10 @@ const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
 on('recipe', 'change', e => open(recipes.find(r => r.id === e.target.value)));
 const fresh = () => { const r = blank(), empty = x => !x.name && !x.items.length; recipes.filter(x => x.t && empty(x)).forEach(drop); recipes = recipes.filter(x => !empty(x)); recipes.push(r); open(r); $('name').focus({ preventScroll: true }); $('name').scrollIntoView({ block: 'center' }); };
 on('new', 'click', fresh); on('new-2', 'click', fresh);
-on('copy', 'click', () => { const { sample, ...d } = structuredClone(cur), r = { ...d, id: uid('r'), name: (cur.name || 'No name') + ' copy' }; recipes.push(r); cur = r; touch(); draw(); $('name').focus(); $('name').select(); });
-on('del', 'click', () => {
-  const r = cur, i = recipes.indexOf(r); recipes.splice(i, 1); drop(r);
-  const filler = recipes.length ? null : blank(); if (filler) recipes.push(filler);
-  open(recipes[Math.min(i, recipes.length - 1)]);
-  toast(`Deleted ${r.name || 'the recipe'}`, () => { if (filler) recipes = recipes.filter(x => x !== filler || x.items.length || x.name); recipes.splice(i, 0, r); cur = r; if (!r.sample) touch(); else if (key) { dirty.set(r.id, r); soon(0); } draw(); saveView(); });
-});
-on('name', 'input', e => { cur.name = e.target.value; touch(); drawBook(); drawFlow(); });
+on('copy', 'click', () => { twin(cur); $('name').focus(); $('name').select(); }); on('del', 'click', () => discard(cur));
+on('save', 'click', saveNow); on('save-2', 'click', saveNow); on('shelf-q', 'input', drawShelf);
+for (const id of ['shelf-new', 'shelf-new-2']) on(id, 'click', () => { location.hash = '#label-maker'; setTimeout(fresh, 80); });
+on('name', 'input', e => { e.target.removeAttribute('aria-invalid'); cur.name = e.target.value; touch(); drawBook(); drawFlow(); });
 on('house', 'input', e => { cur.house = e.target.value.trim(); touch(); refresh(); });
 for (const k in FIELD) {
   on(k, 'input', e => { const s = e.target.value.trim(), x = s ? number(s) : 0; if (isNaN(x)) return e.target.setAttribute('aria-invalid', 'true'); e.target.removeAttribute('aria-invalid'); FIELD[k][1](x); touch(); refresh(); });
@@ -657,18 +716,19 @@ on('dlg', 'close', () => { names.shut(); if (cloud.held) arrive(cloud.held); rer
 
 $('rules').replaceChildren(...Object.values(REG).map(r => h('tr', null, h('td', null, r.tab), h('td', null, h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.rule)), h('td', null, r.kcal), h('td', null, r.day))));
 if (!FOODS.count.I) $('ack').hidden = $('ft-ifct').hidden = true;
-$('priv-r').textContent = hosted ? 'Recipes are kept in your own private store on claude.ai. Nobody else who opens this page can see them.' : 'Recipes are kept in this browser only.';
+$('priv-r').textContent = account ? 'Recipes and your own raw materials are saved in your account, in a database at Google Firebase in Mumbai. Other users cannot see them. Whoever runs this website could look into the database. You can delete the account and everything in it at any time: press Account at the top.' : hosted ? 'Recipes are kept in your own private store on claude.ai. Nobody else who opens this page can see them.' : 'Recipes are kept in this browser only.';
 let started = false;
 const start = kept => { if (started) return fitPaper(); started = true; load(kept); draw(); status(); connect(); };
 /* when a new version of the page arrives, carry over what is not saved yet */
+addEventListener('online', status); addEventListener('offline', status);
 window.claude?.hot?.snapshot?.(() => ({ open: GATE.open, cur: cur?.id, ui, unsaved: [...recipes, ...mine].filter(o => dirty.get(docId(o)) || cloud.busy.has(docId(o))) }));
 const kept = new Promise(ok => { const hot = window.claude?.hot; if (hot?.ready) { hot.ready(ok); setTimeout(ok, 3000); } else ok(hot?.data); });
 kept.then(k => { if (k?.open) GATE.enter(); });
 /* nothing is loaded or shown before the password was right */
 GATE.whenOpen(() => kept.then(k => { if (!GATE.open) return; $('gate').hidden = true; $('site').hidden = false; route(true); start(k || {}); stick(); }));
-on('lock', 'click', () => { hurry(); GATE.lock(); scrollTo(0, 0); });
+if ($('lock')) on('lock', 'click', () => { hurry(); GATE.lock(); scrollTo(0, 0); });
 addEventListener('hashchange', () => route());
 document.fonts?.ready.then(() => { if (last.L) refresh(); });
 
-globalThis.PAGE = { h, icon, unit, fmt, number, list, toast, give, copyText, glide, calm, hosted };
+globalThis.PAGE = { h, icon, unit, fmt, number, list, toast, give, copyText, glide, calm, hosted, settled, hurry, forget: () => { left = true; dirty.clear(); note(); }, specimen: () => NFT.label(sampleRecipes()[0], 'in', ui.opt.in).svg, count: () => [recipes.filter(r => r.t && !r.sample).length, mine.length] };
 })();

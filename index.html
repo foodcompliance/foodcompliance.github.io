@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Food Compliance and Regulatory</title>
-<meta name="description" content="Make nutrition facts tables from a recipe for India (FSSAI), the EU, the USA, Australia and New Zealand, and the Middle East, and check a food label against the FSSAI rules.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-vP4jHKxsbXUMOq2P7A7b7jby4DToqasSJdMEEBtnOsg='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Make nutrition facts tables from a recipe for India (FSSAI), the EU, the USA, Australia and New Zealand, and the Middle East, and check photos of a food label against the FSSAI rules.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,7 +33,7 @@
   <a class="brand" href="#label-maker"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#1c5d38"/><path d="M8 9.500h18" stroke="#fff" stroke-width="4"/><path d="M8 16h18M8 20.500h18M8 25h11" stroke="#fff" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#f5b615" stroke-width="3.4"/></svg>Food Compliance and Regulatory</a>
   <nav class="nav" id="nav" aria-label="Pages">
     <a href="#label-maker">Label maker</a>
-    <a href="#label-check">Label check</a>
+    <a href="#label-check">Label photo check</a>
     <a href="#rules-and-data">Rules and data</a>
   </nav>
   <div class="end"><span class="s" id="where" aria-live="off"></span><button class="t" type="button" id="lock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock</button></div>
@@ -44,7 +45,7 @@
     <div class="say">
       <h1 tabindex="-1">Nutrition facts tables from your recipe</h1>
       <p>Add raw materials by % or weight. Get the label for India, the EU, the USA, Australia and New Zealand, or the Middle East, ready to print.</p>
-      <div class="row"><button class="b main" type="button" id="new-2">Start a new recipe</button><a class="b" href="#label-check">Check a label</a></div>
+      <div class="row"><button class="b main" type="button" id="new-2">Start a new recipe</button><a class="b" href="#label-check">Check a label photo</a></div>
     </div>
     <div class="five" id="five" role="group" aria-label="This recipe on each label"></div>
   </div></div>
@@ -145,15 +146,15 @@
   <button class="b main jump" type="button" id="jump" hidden>See the label</button>
 </main>
 
-<!-- ==================== label check ==================== -->
+<!-- ==================== label photo check ==================== -->
 <main id="v-check" hidden>
   <div class="band"><div class="wrap">
-    <h1 tabindex="-1">Check a label against the FSSAI rules</h1>
-    <p>Go through the points with the pack or the design in front of you. Each one gives the rule and the regulation behind it, and what you type in from the label is checked.</p>
+    <h1 tabindex="-1">Check a label photo against the FSSAI rules</h1>
+    <p>Add photos of the pack, or the label design as a picture. You get a list of what is missing or wrong, what to print instead, and the regulation behind each point.</p>
   </div></div>
   <div class="wrap">
-    <div class="steps one">
-      <section aria-labelledby="h-photos" hidden>
+    <div class="steps">
+      <section aria-labelledby="h-photos">
         <h2 id="h-photos">Photos of the label</h2>
         <div class="drop" id="drop">
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.5 1.5 0 0 1 5.5 7h2.300l1.4-2.200h5.600L16.2 7h2.300A1.5 1.5 0 0 1 20 8.500v9a1.5 1.5 0 0 1-1.5 1.500h-13A1.5 1.5 0 0 1 4 17.500z"/><circle cx="12" cy="12.7" r="3.4"/></svg>
@@ -183,15 +184,38 @@
       </section>
     </div>
 
+    <section class="key" id="key-s" aria-labelledby="h-key" hidden>
+      <div class="key-a">
+      <h2 id="h-key">Your Claude API key</h2>
+      <p>Claude reads the photos, and each check is charged to your own API key. Without a key you can go through the checklist by hand.</p>
+      <div class="key-in">
+        <label class="f"><span>API key</span><input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="400" enterkeyhint="done" data-1p-ignore data-bwignore data-lpignore="true" aria-describedby="key-e"></label>
+        <button class="b" type="button" id="key-go">Save the key</button>
+        <button class="t" type="button" id="key-no" hidden>Keep the old key</button>
+      </div>
+      <p class="err" id="key-e" role="alert"></p>
+      <label class="chk"><input type="checkbox" id="key-keep"> Remember the key in this browser</label>
+      <p class="s">If you do not tick this, the key is forgotten when you close the tab. Do not tick it on a computer that others use. The key is sent only to Anthropic, the company behind Claude.</p>
+      </div>
+      <div class="key-b"><h3>How to get a key</h3><ol>
+        <li>Open <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">API keys in the Claude Console</a> and sign in. The Console is separate from a claude.ai plan.</li>
+        <li>Press “Create key”. If other ways to connect are offered first, choose “Somewhere else”. Link the key to your own account and choose one workspace as its scope.</li>
+        <li>Copy the key and paste it here under “API key”. The Console shows it only once.</li>
+        <li>Add credit under <a href="https://platform.claude.com/spending/billing" target="_blank" rel="noopener">billing</a>, and set a monthly maximum under <a href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noopener">spend limits</a>.</li>
+      </ol></div>
+    </section>
+
     <div class="go" id="go">
       <div class="row">
         <button class="b main" type="button" id="run">Check the label</button>
         <button class="b" type="button" id="stop" hidden>Stop</button>
-        <label class="f" hidden><span>Write the findings in</span><select id="k-lang"><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">Hindi</option></select></label>
+        <button class="b" type="button" id="hand" hidden>Go through the checklist by hand</button>
+        <label class="f"><span>Write the findings in</span><select id="k-lang"><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">Hindi</option></select></label>
       </div>
       <p class="wait" id="wait" role="status" hidden><span class="spin"></span><span id="wait-t"></span></p>
       <p class="err" id="go-e" role="alert"></p>
       <p class="s" id="go-t"></p>
+      <div class="key-now" id="key-now" hidden><span class="s" id="key-t"></span><span class="acts"><button class="t" type="button" id="key-new">Use another key</button><button class="t" type="button" id="key-off">Remove the key</button></span></div>
     </div>
 
     <section class="sec" id="result" aria-labelledby="h-result" hidden>
@@ -215,7 +239,7 @@
 <main id="v-rules" hidden>
   <div class="band"><div class="wrap">
     <h1 tabindex="-1">Rules and data</h1>
-    <p>Where the figures come from, how a label is worked out, and which regulations the label check uses.</p>
+    <p>Where the figures come from, how a label is worked out, and which regulations the photo check uses.</p>
   </div></div>
   <div class="wrap">
     <section class="sec" aria-labelledby="h-how">
@@ -231,7 +255,7 @@
       </table></div>
     </section>
     <section class="sec" aria-labelledby="h-regs">
-      <h2 id="h-regs">What the label check is based on</h2>
+      <h2 id="h-regs">What the photo check is based on</h2>
       <p class="s">Read from the <a href="https://fssai.gov.in/food-law/regulations" target="_blank" rel="noopener">FSSAI regulations page</a> on 30 December 2026. FSSAI’s compendiums are for reference. The notification in the gazette is what counts.</p>
       <ul class="refs" id="regs"></ul>
     </section>
@@ -244,10 +268,11 @@
       </div>
     </section>
     <section class="sec" aria-labelledby="h-priv">
-      <h2 id="h-priv">Your recipes and labels</h2>
+      <h2 id="h-priv">Your recipes and photos</h2>
       <div class="how">
         <p id="priv-r"></p>
-        <p>What you type into the label check also stays in this browser, until you clear it.</p>
+        <p>Label photos stay on this page until you press “Check the label”. They then go straight from your browser to Anthropic, the company behind Claude, which reads them and normally deletes them within 30 days. This site has no server of its own and does not store them. The findings of the last check stay in this browser until you clear them.</p>
+        <p>Your Claude API key is not part of this website. It stays in your browser, and only Anthropic receives it. If you let the browser remember it, anyone who uses this browser can run checks with it, so set a monthly maximum under <a href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noopener">spend limits</a>. The cost shown after a check is worked out from Claude’s prices of December 2026.</p>
         <p>The password keeps casual visitors out. Someone who can open the page and read its code could get past it, so do not rely on it alone for secret recipes.</p>
       </div>
     </section>
@@ -255,12 +280,12 @@
 </main>
 
 <footer class="foot" id="foot"><div class="wrap">
-  <div class="who"><p class="brand"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#fff"/><path d="M8 9.5h18" stroke="#1c5d38" stroke-width="4"/><path d="M8 16h18M8 20.5h18M8 25h11" stroke="#1c5d38" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#f5b615" stroke-width="3.4"/></svg>Food Compliance and Regulatory</p><p>Nutrition labels worked out from your recipe, and labels checked against the FSSAI rules.</p></div>
+  <div class="who"><p class="brand"><svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#fff"/><path d="M8 9.5h18" stroke="#1c5d38" stroke-width="4"/><path d="M8 16h18M8 20.5h18M8 25h11" stroke="#1c5d38" stroke-width="1.8"/><path d="M22.5 25H26" stroke="#f5b615" stroke-width="3.4"/></svg>Food Compliance and Regulatory</p><p>Nutrition labels worked out from your recipe, and label photos checked against the FSSAI rules.</p></div>
   <div class="mailbox"><h2>Contact</h2><ul><li><a id="mail" href="mailto:kutiniyal@gmail.com">kutiniyal@gmail.com</a></li><li><button class="t" type="button" id="mail-b">Copy e-mail address</button></li></ul></div>
-  <div><h2>Pages</h2><ul><li><a href="#label-maker">Label maker</a></li><li><a href="#label-check">Label check</a></li><li><a href="#rules-and-data">Rules and data</a></li></ul></div>
+  <div><h2>Pages</h2><ul><li><a href="#label-maker">Label maker</a></li><li><a href="#label-check">Label photo check</a></li><li><a href="#rules-and-data">Rules and data</a></li></ul></div>
   <div><h2>Sources</h2><ul><li><a href="https://fssai.gov.in/food-law/regulations" target="_blank" rel="noopener">FSSAI regulations</a></li><li><a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a></li><li id="ft-ifct">Indian Food Composition Tables 2017, NIN</li></ul></div>
 </div>
-<div class="base"><div class="wrap"><p>© <span class="year">2026</span> Food Compliance and Regulatory</p><p>The figures and the label check are an aid. They do not replace a lab report or advice on food law.</p></div></div>
+<div class="base"><div class="wrap"><p>© <span class="year">2026</span> Food Compliance and Regulatory</p><p>The figures and the photo check are an aid. They do not replace a lab report or advice on food law.</p></div></div>
 </footer>
 </div>
 
@@ -292,13 +317,14 @@
 </dialog>
 
 <p class="lost" id="lost" role="alert" hidden>Part of this page did not load. Check your connection and reload the page.</p>
-<script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT') document.getElementById('lost').hidden = false; }, true);</script>
+<script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' && !('later' in e.target.dataset)) document.getElementById('lost').hidden = false; }, true);</script>
 <script src="gate.js"></script>
 <script src="data/usda-fdc.js"></script>
 <script src="labels.js"></script>
 <script src="foods.js"></script>
 <script src="rules.js"></script>
 <script src="app.js"></script>
+<script src="reader.js"></script>
 <script src="check.js"></script>
 </body>
 </html>

@@ -65,7 +65,7 @@ function drawShots() {
 }
 function turn(s) { const [c, g] = canvas(s.c.height, s.c.width); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(s.c, 0, 0); s.c = c; s.id = ++made; }
 
-/* Claude takes a few pictures in one question, four on claude.ai, and sees each at about 1.2 megapixels. So a photo goes once whole
+/* Claude takes a limited number of pictures in one question, four on claude.ai, and sees each at about 1.2 megapixels. So a photo goes once whole
    and again in enlarged, overlapping parts. When they do not all fit, the small print is copied first, a photo at a time, and the
    check then works with this copy and the whole photos. */
 const fit = (w, hh) => Math.min(1, Math.sqrt(1.15e6 / (w * hh)), 1568 / Math.max(w, hh)), LAP = 0.06;
@@ -112,12 +112,14 @@ async function pieces(max) {
 }
 
 /* ---------- asking Claude ---------- */
-let sample = null, caps = null, off = hosted ? '' : 'folder', busy = null, last = '';
+const reader = window.READER || null;                                                                        // reader.js: away from claude.ai, with the visitor's own API key
+let sample = reader?.sample || null, caps = reader?.limits || null, off = hosted || reader ? '' : 'folder', busy = null, last = '';
 const link = !hosted ? Promise.resolve() : window.claude.use('sample').catch(() => null).then(async s => { sample = s; caps = s && await s.limits().catch(() => null); if (!s || (caps && !caps.images)) off = 'claude'; state(); });
 function state() {
-  $('run').textContent = off ? 'Open the checklist' : 'Check the label'; $('run').disabled = !!busy; $('stop').hidden = $('wait').hidden = !busy;
-  $('go-t').textContent = off === 'folder' ? 'Type in what the label says. The licence number, nutrition figures, dates, price and claims are then checked.'
+  $('run').textContent = off ? 'Open the checklist' : 'Check the label'; $('run').disabled = $('hand').disabled = !!busy; $('hand').hidden = !reader; $('stop').hidden = $('wait').hidden = !busy;
+  $('go-t').textContent = off === 'folder' ? 'Photos cannot be read here. You can go through the checklist and type in what the label says. The figures are then checked.'
     : off ? 'Claude cannot be reached in this view, so photos cannot be read. You can go through the checklist and type in what the label says. The figures are then checked.'
+      : reader ? (reader.key ? 'Your photos go straight from this browser to Anthropic, the company behind Claude. Each check is charged to your API key.' : 'To have photos read, add them and your API key above.')
       : 'Your photos are sent to Claude and count towards your Claude usage. The first time, claude.ai asks for your permission.';
   $('r-more').hidden = !(res?.by === 'claude' && !off && !busy && shots.length && rest().length);
 }
@@ -139,17 +141,18 @@ const WHY = {
   not_granted: 'Claude was not allowed to read the photos. Press “Check the label” again and allow it.', session_expired: 'You are signed out of claude.ai. Reload the page and sign in.',
   image_rejected: 'One of the photos could not be used. Save it as JPG, add it again and repeat the check.', refused: 'Claude gave no answer for these photos. Try other photos of the label.', prompt_too_large: 'The photos are too large together. Remove some and try again.'
 };
-function trouble(t) { $('go-e').textContent = t; if (t) $('run').focus(); }
+function trouble(t) { $('go-e').replaceChildren(...[t].flat()); if (t) { state(); $('run').focus(); } }           // a text, or pieces of text and links
 async function run(ids) {
   if (busy) return; trouble('');
   if (off) return byHand();
   if (!shots.length) { $('photo-e').textContent = 'Add at least one photo of the label first.'; return $('photo-b').focus(); }
+  if (reader && !reader.key) return reader.ask('Add your API key first.'); if (reader) reader.spent = 0;
   const me = busy = new AbortController(), show = t => { if (busy === me && $('wait-t').textContent !== t) $('wait-t').textContent = t; }; let part = '', c, slow;
   const say = t => { clearTimeout(slow); slow = setTimeout(show, 75000, 'Claude is still at it. A label with a lot of small print takes a few minutes.'); show(t); };
   state(); say('Preparing the photos.');
   try {
     await link; if (busy !== me) return; if (off) { busy = null; state(); return byHand(); }
-    c = LAW.context(pack()); const max = Math.min(caps?.images?.maxCount || 4, 12); if (shots.length > 2 * max) throw { code: 'many', max: 2 * max };
+    c = LAW.context(pack()); const max = reader ? caps.images.maxCount : Math.min(caps?.images?.maxCount || 4, 12); if (shots.length > 2 * max) throw { code: 'many', max: 2 * max };
     const { pics, jobs } = await pieces(max), n = LAW.forPack(c).filter(r => !r.by && (!ids || ids.includes(r.id))).length, key = LAW.question(c, pics, ids) + shots.map(s => s.id), again = key === last; if (busy !== me) return;
     let copy = []; const small = [...new Set(jobs.flat().map(p => p.i))], of = small.map(called);
     if (jobs.length) {
@@ -164,9 +167,10 @@ async function run(ids) {
   } catch (e) {
     if (busy !== me) return; busy = null; const k = e?.code;
     if (k === 'cancelled') return;
+    if (k === 'key') return reader.ask(e.say);
     if (['sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed', 'images_unavailable'].includes(k)) { off = 'claude'; state(); return trouble('Claude cannot read photos in this view.'); }
     if (k !== 'refused' && c && take(part && e?.text || part, c, ids, 5)) return;                                    // what arrived before the break is still useful
-    trouble(k === 'many' ? `Claude takes up to ${e.max} photos here. Remove ${shots.length - e.max} and try again.` : k === 'rate_limited' ? (e.reason === 'usage_limit' ? 'Your Claude usage limit is reached. Try again after it resets.' : 'Claude is busy at the moment. Try again in a minute.') : WHY[k] || 'The check did not finish. Try again.');
+    trouble(e?.say || (k === 'many' ? `Claude takes up to ${e.max} photos here. Remove ${shots.length - e.max} and try again.` : k === 'rate_limited' ? (e.reason === 'usage_limit' ? 'Your Claude usage limit is reached. Try again after it resets.' : 'Claude is busy at the moment. Try again in a minute.') : WHY[k] || 'The check did not finish. Try again.'));
   } finally { clearTimeout(slow); me.abort(); if (busy === me) busy = null; state(); }
 }
 function stop() { const b = busy; busy = null; b?.abort(); state(); $('run').focus(); }
@@ -177,11 +181,17 @@ let res = null, shown = '', listed = null, timer = 0;
 const ctx = () => LAW.context({ ...pack(), ...(res ? { lang: res.lang } : {}) }), empty = v => (Array.isArray(v) ? !v.length : v && typeof v === 'object' ? !Object.keys(v).length : !v);
 function take(text, c, ids, least = 1) {
   const a = LAW.answer(text); if (Object.keys(a.seen).length < least) return false;
-  if (ids && res) { Object.assign(res.seen, a.seen); for (const k in a.facts || {}) if (empty(res.facts[k])) res.facts[k] = a.facts[k]; }
-  else res = { by: 'claude', t: Date.now(), n: shots.length, lang: c.lang, seen: a.seen, facts: a.facts || LAW.cleanFacts({}), hand: {}, changed: [] };
-  present(); return true;
+  const cost = reader?.spent > 0 ? reader.spent : 0;                                                          // 0: not known
+  if (ids && res) { res.cost = res.cost && cost ? res.cost + cost : 0; Object.assign(res.seen, a.seen); for (const k in a.facts || {}) if (empty(res.facts[k])) res.facts[k] = a.facts[k]; present(); }
+  else put({ by: 'claude', t: Date.now(), n: shots.length, lang: c.lang, cost, seen: a.seen, facts: a.facts || LAW.cleanFacts({}), hand: {}, changed: [] });
+  return true;
 }
-function byHand() { if (res?.by !== 'you') res = { by: 'you', t: Date.now(), n: 0, lang: $('k-lang').value, seen: {}, facts: LAW.cleanFacts({}), hand: {}, changed: [] }; present(); }
+function byHand() { put(res?.by === 'you' ? res : { by: 'you', t: Date.now(), n: 0, lang: $('k-lang').value, seen: {}, facts: LAW.cleanFacts({}), hand: {}, changed: [] }); }
+/* a check from photos and a list filled in by hand take each other's place, so that can be undone */
+function put(next) {
+  const was = res; res = next; present(); if (!was || was.by === next.by || (was.by === 'you' && !was.changed.length && !Object.keys(was.hand).length)) return;
+  toast(was.by === 'you' ? 'The checklist you filled in was replaced.' : 'The result from the photos was replaced.', () => put(was));
+}
 function present() { shown = ''; listed = null; draw(); drawFacts(); keep(); state(); glide($('h-result')); $('h-result').focus({ preventScroll: true }); }
 
 const ST = { bad: ['Wrong', 'x', 'bad'], miss: ['Missing', 'warn', 'bad'], look: ['Check yourself', 'look', 'look'], '': ['Not checked', 'look', 'off'], ok: ['In order', 'ok', 'ok'], na: ['Does not apply', 'none', 'off'] };
@@ -218,7 +228,7 @@ function draw() {
   $('result').hidden = false; $('h-result').textContent = me ? 'Checklist for this label' : 'What the check found'; $('h-read').textContent = me ? 'What the label says' : 'What was read from the photos';
   $('read-t').textContent = me ? 'Type in what is printed. The licence number, nutrition figures, dates, price and claims are checked as you type.' : 'Correct anything that was misread. The licence number, nutrition figures, dates, price and claims are checked again as you type.';
   $('r-note').textContent = me ? 'Compare each point with your label and set its status. This list is an aid, not an FSSAI approval.'
-    : `Claude read ${res.n === 1 ? 'one photo' : res.n + ' photos'} on ${day(res.t)}. It can misread small or blurred print, so compare each point with the pack. This is an aid, not an FSSAI approval.`;
+    : `Claude read ${res.n === 1 ? 'one photo' : res.n + ' photos'} on ${day(res.t)}. It can misread small or blurred print, so compare each point with the pack. This is an aid, not an FSSAI approval.${res.cost ? ` The check cost about $${Math.max(res.cost, 0.01).toFixed(2)}.` : ''}`;
   score(a); const f = SET.find(s => s[0] === shown)[2], fresh = !listed; if (fresh) listed = new Set();
   const now = a.filter(x => f(x.s) || listed.has(x.id)), left = me ? 0 : rest().length; now.forEach(x => listed.add(x.id)); if (!me) now.sort((p, q) => LAW.RANK[q.s] - LAW.RANK[p.s]);
   if (left) $('r-note').append(` ${left === 1 ? 'One point was' : left + ' points were'} not checked.`);
@@ -283,7 +293,7 @@ const store = { get() { try { return JSON.parse(localStorage.getItem(KEEP)); } c
 const keep = () => store.set({ pack: pack(), res });
 function bring(o) {
   const r = o?.res, ok = (x, f) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([k, v]) => LAW.BY[k] && f(v))); if (o?.pack) fillPack(o.pack);
-  if (!r?.facts || !(r.t > 0)) return; res = { by: r.by === 'you' ? 'you' : 'claude', t: r.t, n: r.n || 1, lang: r.lang, seen: ok(r.seen, v => v?.s in LAW.RANK), facts: LAW.cleanFacts(r.facts), hand: ok(r.hand, v => v in LAW.RANK), changed: Array.isArray(r.changed) ? r.changed.map(String) : [] };
+  if (!r?.facts || !(r.t > 0)) return; res = { by: r.by === 'you' ? 'you' : 'claude', t: r.t, n: r.n || 1, lang: r.lang, cost: r.cost > 0 ? +r.cost : 0, seen: ok(r.seen, v => v?.s in LAW.RANK), facts: LAW.cleanFacts(r.facts), hand: ok(r.hand, v => v in LAW.RANK), changed: Array.isArray(r.changed) ? r.changed.map(String) : [] };
   shown = ''; listed = null; draw(); drawFacts(); state();
 }
 
@@ -295,9 +305,10 @@ on('v-check', 'dragleave', e => { if (!$('v-check').contains(e.relatedTarget)) $
 on('v-check', 'drop', e => { if (files(e)) { e.preventDefault(); $('drop').classList.remove('over'); add([...e.dataTransfer.files]); } });
 document.addEventListener('paste', e => { if ($('site').hidden || $('v-check').hidden) return; const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); add(f); } });
 for (const id of [...Object.values(PICK), ...Object.values(SIZE), ...Object.keys(LAW.FLAG).map(k => 'k-' + k)]) on(id, 'input', () => { need(); if (!res) return keep(); if (id === 'k-kind' || id === 'k-imported') drawFacts(); later(); });
-on('run', 'click', () => run()); on('stop', 'click', stop); on('r-more', 'click', () => run(rest()));
+on('run', 'click', () => run()); on('hand', 'click', () => { trouble(''); byHand(); }); on('stop', 'click', stop); on('r-more', 'click', () => run(rest()));
 on('r-copy', 'click', () => copyText(asText())); on('r-save', 'click', () => give(`label-check-${(res.facts.product || 'food').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'food'}.html`, asPage(), 'text/html'));
 on('r-clear', 'click', () => { const was = res; res = null; clearTimeout(timer); $('result').hidden = true; keep(); state(); $('run').focus(); toast('The result was cleared.', () => { res = was; shown = ''; listed = null; draw(); drawFacts(); keep(); state(); }); });
 $('regs').append(...Object.values(LAW.DOC).map(([t, v, url, use]) => h('li', null, h('a', { href: url, target: '_blank', rel: 'noopener' }, t), `, ${v}. `, h('span', { class: 's' }, use.charAt(0).toUpperCase() + use.slice(1) + '.'))));
+if (reader) reader.changed = state;
 need(); state(); GATE.whenOpen(() => { if (!res) bring(store.get()); });
 })();

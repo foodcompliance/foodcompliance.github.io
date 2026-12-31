@@ -1,6 +1,6 @@
 # Food Compliance and Regulatory
 
-**[Open the website](https://vidgenrv1-commits.github.io/food-compliance/)**
+**[Open the website](https://foodcompliance.github.io/)**
 
 - **Label maker:** type a raw material, pick it from the suggestions and enter its % or weight. The nutrition facts table is worked out for India (FSSAI), the EU, the USA (FDA), Australia and New Zealand, and the Middle East, and can be saved as PNG or SVG.
 - **Label photo check:** add photos of a pack and get a list of what is missing or wrong against the FSSAI labelling rules, what to print instead, and the regulation behind each point. Claude reads the photos with the visitor's own API key. Without a key the same rules can be gone through as a checklist, with the figures typed in by hand.

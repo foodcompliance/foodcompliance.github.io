@@ -117,7 +117,6 @@ $('me-yes').addEventListener('click', () => work('me-yes', async () => {
 }));
 
 /* a real label on the first screen, drawn by the site itself from its first sample */
-addEventListener('load', () => { if (!open && window.PAGE) $('specimen').innerHTML = PAGE.specimen(); });
 document.querySelectorAll('.year').forEach(e => { e.textContent = new Date().getFullYear(); });
 show('in');
 })();

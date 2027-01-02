@@ -111,8 +111,6 @@ select{appearance:none;padding-right:44px;background:var(--white) url("data:imag
 .pitch .brand .mark{width:36px;height:36px}
 .pitch h1{font-size:clamp(34px,5vw,62px);line-height:1;margin:34px 0 18px;text-wrap:balance}
 .pitch>p:not(.brand){font-size:18px;max-width:46ch;text-wrap:pretty}
-.specimen{margin-top:34px;width:fit-content;max-width:100%;max-height:290px;overflow:hidden;background:#fff;padding:18px 18px 0;border-top:8px solid var(--ink)}
-.specimen svg{display:block;max-width:100%;height:auto}
 .login .gate-in{width:100%;margin:0;padding:30px 34px 28px}
 .login form>*{margin:0}
 .login #lg-p{margin-top:18px;text-wrap:pretty}
@@ -172,20 +170,14 @@ select{appearance:none;padding-right:44px;background:var(--white) url("data:imag
 /* ---------- opening ---------- */
 .hero,.band{background:var(--blue);color:#fff}
 .hero{overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 52px;align-items:stretch}
-.hero .say{padding:52px 0 50px;max-width:600px}
-.hero p{margin:18px 0 26px;font-size:18px;line-height:1.5;text-wrap:pretty}
+.hero .say{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 52px;align-items:end;padding:54px 0 50px}
+.hero h1{grid-column:1/-1}
+.hero p{max-width:60ch;font-size:18px;line-height:1.5;text-wrap:pretty}
 .hero :focus-visible{outline-color:#fff}
 .hero .b{background:none;border-color:#fff;color:#fff}
 .hero .b:hover{background:rgb(255 255 255/.16)}
 .hero .b.main{background:#fff;color:var(--blue)}
 .hero .b.main:hover{background:var(--sky);border-color:var(--sky)}
-.five{--mm:1.42;display:flex;align-items:flex-start;align-self:center;gap:20px;padding:34px 0}
-.mini{display:flex;flex-direction:column;width:calc(var(--w)*var(--mm)*1px);align-items:stretch;gap:10px;padding:0;border:0;background:none;text-align:left;font-size:15px;font-weight:700;line-height:1.2;color:#fff;transition:transform .14s}
-.mini:hover{transform:translateY(-5px)}
-.mini .art{display:block;background:#fff}
-.mini[aria-pressed=true] .art{outline:3px solid #fff;outline-offset:4px}
-.mini svg{text-rendering:geometricPrecision;display:block;width:100%;height:auto;pointer-events:none}
 
 /* ---------- the steps ---------- */
 .flow{counter-reset:flow;border-bottom:2px solid var(--ink)}
@@ -540,15 +532,12 @@ dialog h2{margin-bottom:6px}
   .nav{order:3;flex-basis:100%}
   .nav a{min-height:48px}
   #where{max-width:none}
-  .five .mini:last-child{display:none}
   .flow button{padding-inline:12px}
 }
 @media (max-width:1099px){
   .tool{display:block}
   .stage{position:static;margin-top:54px}
-  .hero .wrap{grid-template-columns:minmax(0,1fr)}
-  .five{display:none}
-  .hero .say{max-width:680px}
+  .hero .say{grid-template-columns:minmax(0,1fr);gap:18px}
   .jump{position:fixed;z-index:20;right:14px;bottom:16px;display:inline-flex;border-color:#fff;outline:0 solid #fff}
   .foot>.wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
   .who{grid-column:1/-1}
@@ -562,7 +551,6 @@ dialog h2{margin-bottom:6px}
   .pitch{width:min(440px,100%)}
   .pitch h1{margin:20px 0 10px}
   .pitch>p:not(.brand){font-size:16.5px}
-  .specimen{display:none}
   .login .gate-in{width:min(440px,100%)}
   :root{--head:60px}
   .bar{position:static}

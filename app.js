@@ -462,7 +462,6 @@ function drawFields(all) {
 let last = { L: null };
 function drawTabs() {
   $('tabs').replaceChildren(...Object.entries(REG).map(([k, r]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-controls': 'paper', 'aria-selected': String(k === ui.reg), tabindex: k === ui.reg ? 0 : -1, onclick: () => pick(k) }, r.tab)));
-  for (const b of $('five').children) b.setAttribute('aria-pressed', String(b.reg === ui.reg));
 }
 function pick(k, focus) { ui.reg = k; drawTabs(); drawOpts(); refresh(); saveView(); if (focus) $('tab-' + k).focus(); }
 function drawOpts() {
@@ -490,23 +489,6 @@ function fitPaper() {
   const svg = $('art').firstElementChild, L = last.L, p = $('paper'); if (!L || !svg || !p.clientWidth) return;
   const tall = getComputedStyle($('stage')).position === 'sticky' ? Math.max(420, innerHeight - 350) / L.h : 9, k = Math.max(0.8, Math.min((p.clientWidth - 2 * parseFloat(getComputedStyle(p).paddingLeft) - 54) / L.w, 1.78, Math.max(1.18, tall)));
   svg.setAttribute('width', rd(L.w * k, 1)); svg.setAttribute('height', rd(L.h * k, 1)); drawGrid();
-}
-/* the same recipe on all five labels, at one scale, above the tool */
-let miniTimer = 0;
-const later = () => { clearTimeout(miniTimer); miniTimer = setTimeout(drawMinis, 160); };
-/* letters this small are drawn a little too wide: long lines are held inside the frame of the label */
-function tuck(svg) {
-  const v = svg.viewBox.baseVal, end = v.width + 2 * v.x - 4;
-  for (const t of svg.querySelectorAll('text')) if (t.textContent.length > 40 && !t.hasAttribute('text-anchor') && !t.hasAttribute('direction')) {
-    const x = +t.getAttribute('x'); if (x + t.getComputedTextLength() > end) { t.setAttribute('textLength', rd(end - x, 1)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
-  }
-}
-function drawMinis() {
-  const r = sum() ? cur : { ...sampleRecipes()[0] }, f = $('five');
-  if (!f.children.length) f.replaceChildren(...Object.entries(REG).map(([k, x]) => { const b = h('button', { class: 'mini', type: 'button', 'aria-pressed': 'false', onclick: () => { pick(k); if ($('stage').getBoundingClientRect().top > innerHeight * 0.6) glide($('stage')); } }, h('span', null, x.tab), h('span', { class: 'art', 'aria-hidden': 'true' })); b.reg = k; return b; }));
-  for (const b of f.children) {
-    const L = NFT.label(r, b.reg, ui.opt[b.reg]), a = b.lastElementChild; a.innerHTML = L.svg; tuck(a.firstElementChild); b.style.setProperty('--w', rd(L.w * PT, 1)); b.setAttribute('aria-pressed', String(b.reg === ui.reg));
-  }
 }
 
 /* ---------- checks ---------- */
@@ -580,7 +562,7 @@ function csv() {
 function refresh(all) {
   const has = sum() > 0;
   for (const e of lines.values()) for (const k in e) if (all === true || e[k] !== document.activeElement) e[k].value = e[k].now();
-  drawTotals(); drawFields(all === true); later(); $('after').hidden = $('proof').hidden = !has; $('blank').hidden = has;
+  drawTotals(); drawFields(all === true); $('after').hidden = $('proof').hidden = !has; $('blank').hidden = has;
   if (!has) { last = { L: null }; $('art').replaceChildren(); drawChecks(null); drawSheet(null); $('csv').disabled = true; return; }
   const L = NFT.label(cur, ui.reg, ui.opt[ui.reg]); last = { L }; $('csv').disabled = false;
   $('art').innerHTML = L.svg; fitPaper();
@@ -730,5 +712,5 @@ if ($('lock')) on('lock', 'click', () => { hurry(); GATE.lock(); scrollTo(0, 0);
 addEventListener('hashchange', () => route());
 document.fonts?.ready.then(() => { if (last.L) refresh(); });
 
-globalThis.PAGE = { h, icon, unit, fmt, number, list, toast, give, copyText, glide, calm, hosted, settled, hurry, forget: () => { left = true; dirty.clear(); note(); }, specimen: () => NFT.label(sampleRecipes()[0], 'in', ui.opt.in).svg, count: () => [recipes.filter(r => r.t && !r.sample).length, mine.length] };
+globalThis.PAGE = { h, icon, unit, fmt, number, list, toast, give, copyText, glide, calm, hosted, settled, hurry, forget: () => { left = true; dirty.clear(); note(); }, count: () => [recipes.filter(r => r.t && !r.sample).length, mine.length] };
 })();

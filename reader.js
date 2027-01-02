@@ -37,7 +37,7 @@ function ask(...t) { open = true; $('key-keep').checked = kept; draw(); fail(...
 /* ---------- Anthropic's package ---------- */
 let sdk = null;
 const load = () => (sdk ||= new Promise((ok, no) => {
-  const s = h('script', { src: 'vendor/claude-sdk.js', 'data-later': true, onload: () => ok(window.ClaudeSDK), onerror: () => { sdk = null; s.remove(); no({ code: 'part', say: 'A part of this page did not load. Check the internet connection and try again.' }); } });
+  const s = h('script', { src: 'vendor/claude-sdk.js?v=de7206d8', 'data-later': true, onload: () => ok(window.ClaudeSDK), onerror: () => { sdk = null; s.remove(); no({ code: 'part', say: 'A part of this page did not load. Check the internet connection and try again.' }); } });
   document.head.append(s);
 }));
 /* the package warns against use in a web page, because a key in the page's code can be copied by every visitor. Here it is the visitor's own key */

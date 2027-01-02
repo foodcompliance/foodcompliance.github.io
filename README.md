@@ -25,6 +25,7 @@ Visitors sign up with Google or with an e-mail address and a password. Their rec
 - The photos, the questions and the key go straight from the browser to `api.anthropic.com`. A rule in `index.html` (Content-Security-Policy) lets the page's code connect only to Anthropic and to the Firebase addresses of Google.
 - Each check is charged to the visitor's key. The model is set in `reader.js` (`claude-opus-5-6`). If it declines a question, Anthropic lets another Claude model answer.
 - `vendor/claude-sdk.js` is [Anthropic's official package](https://github.com/anthropics/anthropic-sdk-typescript), unchanged and put into one file. Its first lines say how, and the licences are next to it.
+- After every change run `node tools/stamp.mjs`, before the commit. It puts a fingerprint behind the address of each file. Without it a browser can show the new page with files it kept from the last visit.
 - When the inline script in `index.html` is changed, its `sha256` value in the Content-Security-Policy has to be changed too.
 
 ## Data

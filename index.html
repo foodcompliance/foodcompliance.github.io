@@ -6,12 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com 'sha256-vP4jHKxsbXUMOq2P7A7b7jby4DToqasSJdMEEBtnOsg='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://foodcompliance.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Make nutrition facts tables from a recipe for India (FSSAI), the EU, the USA, Australia and New Zealand, and the Middle East, and check photos of a food label against the FSSAI rules.">
 <meta name="robots" content="noindex">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=b1b119cc" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400..800&family=Archivo:wdth,wght@100..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5ca75baa">
 </head>
 <body>
 
@@ -386,15 +386,15 @@
 
 <p class="lost" id="lost" role="alert" hidden>Part of this page did not load. Check your connection and reload the page.</p>
 <script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' && !('later' in e.target.dataset)) document.getElementById('lost').hidden = false; }, true);</script>
-<script src="vendor/firebase.js"></script>
-<script src="firebase-config.js"></script>
-<script src="account.js"></script>
-<script src="data/usda-fdc.js"></script>
-<script src="labels.js"></script>
-<script src="foods.js"></script>
-<script src="rules.js"></script>
-<script src="app.js"></script>
-<script src="reader.js"></script>
-<script src="check.js"></script>
+<script src="vendor/firebase.js?v=8442f66d"></script>
+<script src="firebase-config.js?v=634f4975"></script>
+<script src="account.js?v=b33e30c2"></script>
+<script src="data/usda-fdc.js?v=1973bedb"></script>
+<script src="labels.js?v=ef82bd3d"></script>
+<script src="foods.js?v=29b6b138"></script>
+<script src="rules.js?v=ba457d78"></script>
+<script src="app.js?v=1893baf5"></script>
+<script src="reader.js?v=6d2b45af"></script>
+<script src="check.js?v=605ccf42"></script>
 </body>
 </html>

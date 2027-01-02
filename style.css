@@ -421,7 +421,7 @@ dialog h2{margin-bottom:6px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin-top:16px}
 .two .full{grid-column:1/-1}
 .end-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
-.toast{position:fixed;z-index:60;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);padding:4px 10px 4px 20px;min-height:54px;background:var(--ink);color:#fff;font-weight:600;box-shadow:0 14px 34px rgb(6 22 58/.34)}
+.toast{position:fixed;z-index:60;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);padding:4px 10px 4px 20px;min-height:54px;background:var(--ink);color:#fff;font-weight:600;box-shadow:0 0 0 2px #fff,0 14px 34px rgb(6 22 58/.34)}
 .toast .t{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .toast .t:hover{background:rgb(255 255 255/.18)}
 .toast :focus-visible{outline-color:#fff}

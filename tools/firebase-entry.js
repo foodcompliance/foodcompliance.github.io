@@ -20,6 +20,8 @@ window.FIRE = function start(config, emulator) {
     verify: () => sendEmailVerification(auth.currentUser),
     again: async () => { await reload(auth.currentUser); return plain(auth.currentUser); },
     signOut: () => signOut(auth),
+    /* a note signed by Firebase that says who is logged in. Our own server asks for it, see reader.js */
+    pass: () => auth.currentUser.getIdToken(),
     /* asks who it is once more, which Firebase wants before an account may be deleted */
     prove: word => (word == null ? reauthenticateWithPopup(auth.currentUser, google()) : reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, word))),
     wipe: async () => {

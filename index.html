@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Food Compliance and Regulatory</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com 'sha256-vP4jHKxsbXUMOq2P7A7b7jby4DToqasSJdMEEBtnOsg='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.anthropic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://foodcompliance.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com 'sha256-vP4jHKxsbXUMOq2P7A7b7jby4DToqasSJdMEEBtnOsg='; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://65-2-75-152.sslip.io https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://foodcompliance.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Make nutrition facts tables from a recipe for India (FSSAI), the EU, the USA, Australia and New Zealand, and the Middle East, and check photos of a food label against the FSSAI rules.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg?v=b1b119cc" type="image/svg+xml">
@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400..800&family=Archivo:wdth,wght@100..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=8c1b16a6">
+<link rel="stylesheet" href="style.css?v=05ee2011">
 </head>
 <body>
 
@@ -229,27 +229,6 @@
       </section>
     </div>
 
-    <section class="key" id="key-s" aria-labelledby="h-key" hidden>
-      <div class="key-a">
-      <h2 class="step" id="h-key">Your Claude API key</h2>
-      <p>Claude reads the photos, and each check is charged to your own API key. Without a key you can go through the checklist by hand.</p>
-      <div class="key-in">
-        <label class="f"><span>API key</span><input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="400" enterkeyhint="done" data-1p-ignore data-bwignore data-lpignore="true" aria-describedby="key-e"></label>
-        <button class="b" type="button" id="key-go">Save the key</button>
-        <button class="t" type="button" id="key-no" hidden>Keep the old key</button>
-      </div>
-      <p class="err" id="key-e" role="alert"></p>
-      <label class="chk"><input type="checkbox" id="key-keep"> Remember the key in this browser</label>
-      <p class="s">If you do not tick this, the key is forgotten when you close the tab. Do not tick it on a computer that others use. The key is sent only to Anthropic, the company behind Claude.</p>
-      </div>
-      <div class="key-b"><h3>How to get a key</h3><ol>
-        <li>Open <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener">API keys in the Claude Console</a> and sign in. The Console is separate from a claude.ai plan.</li>
-        <li>Press “Create key”. If other ways to connect are offered first, choose “Somewhere else”. Link the key to your own account and choose one workspace as its scope.</li>
-        <li>Copy the key and paste it here under “API key”. The Console shows it only once.</li>
-        <li>Add credit under <a href="https://platform.claude.com/spending/billing" target="_blank" rel="noopener">billing</a>, and set a monthly maximum under <a href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noopener">spend limits</a>.</li>
-      </ol></div>
-    </section>
-
     <div class="go" id="go">
       <div class="row">
         <button class="b main" type="button" id="run">Check the label</button>
@@ -260,7 +239,6 @@
       <p class="wait" id="wait" role="status" hidden><span class="spin"></span><span id="wait-t"></span></p>
       <p class="err" id="go-e" role="alert"></p>
       <p class="s" id="go-t"></p>
-      <div class="key-now" id="key-now" hidden><span class="s" id="key-t"></span><span class="acts"><button class="t" type="button" id="key-new">Use another key</button><button class="t" type="button" id="key-off">Remove the key</button></span></div>
     </div>
 
     <section class="sec" id="result" aria-labelledby="h-result" hidden>
@@ -316,8 +294,8 @@
       <h2 id="h-priv">Your recipes and photos</h2>
       <div class="how">
         <p id="priv-r"></p>
-        <p>Label photos stay on this page until you press “Check the label”. They then go straight from your browser to Anthropic, the company behind Claude, which reads them and normally deletes them within 30 days. This site has no server of its own and does not store them. The findings of the last check stay in this browser until you clear them.</p>
-        <p>Your Claude API key is not part of this website. It stays in your browser, and only Anthropic receives it. If you let the browser remember it, anyone who uses this browser can run checks with it, so set a monthly maximum under <a href="https://platform.claude.com/spending/spend-limits" target="_blank" rel="noopener">spend limits</a>. The cost shown after a check is worked out from Claude’s prices of December 2026.</p>
+        <p>Label photos stay on this page until you press “Check the label”. They then go to Ghee, our own AI server in Mumbai, which passes them on to the AI service OpenRouter and from there to Google, whose model Gemma reads them. Our server does not keep the photos or the answers. Google may keep them for up to 55 days to guard against misuse, and says it does not train its AI with them. Do not add photos that show anything private.</p>
+        <p>To share the free places fairly, our server notes for one day how many checks each account has made. The findings of the last check stay in this browser until you clear them.</p>
         <p>Google Firebase also looks after the login. This site never sees your password: it goes straight to Firebase, which keeps it in scrambled form. With Google login the site receives your name, e-mail address and profile picture link from Google, and shows only the first letter and the address.</p>
       </div>
     </section>
@@ -384,15 +362,15 @@
 
 <p class="lost" id="lost" role="alert" hidden>Part of this page did not load. Check your connection and reload the page.</p>
 <script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' && !('later' in e.target.dataset)) document.getElementById('lost').hidden = false; }, true);</script>
-<script src="vendor/firebase.js?v=8442f66d"></script>
+<script src="vendor/firebase.js?v=2abe0827"></script>
 <script src="firebase-config.js?v=634f4975"></script>
-<script src="account.js?v=523e6a84"></script>
+<script src="account.js?v=2b3de5a3"></script>
 <script src="data/usda-fdc.js?v=1973bedb"></script>
 <script src="labels.js?v=ef82bd3d"></script>
 <script src="foods.js?v=29b6b138"></script>
 <script src="rules.js?v=ba457d78"></script>
 <script src="app.js?v=357deca2"></script>
-<script src="reader.js?v=6d2b45af"></script>
-<script src="check.js?v=605ccf42"></script>
+<script src="reader.js?v=7cb276c1"></script>
+<script src="check.js?v=8045d2a9"></script>
 </body>
 </html>

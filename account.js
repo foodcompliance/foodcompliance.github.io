@@ -30,6 +30,7 @@ const ready = new Promise((ok, no) => {
 });
 window.ACCOUNT = {
   get id() { return user?.id; },
+  pass: async () => { if (!user || !fire) throw { code: 'login' }; return fire.pass(); },                                       // shows our own server who is asking, see reader.js
   store() {
     const c = fire.store(user.id), told = p => p.catch(e => { throw { code: String(e?.code || '').replace('-', '_') }; });
     return { doc: k => { const d = c.doc(k); return { set: o => told(d.set(o)), delete: () => told(d.delete()) }; }, onSnapshot: (f, no) => c.onSnapshot(f, no) };

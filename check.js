@@ -1,4 +1,4 @@
-/* The label photo check: adding photos, asking Claude to read them, and the list of findings.
+/* The label photo check: adding photos, asking the AI to read them, and the list of findings. On claude.ai that is Claude, on the website the model behind our own server.
    The rules, the question and the sums are in rules.js. */
 (() => {
 'use strict';
@@ -65,7 +65,7 @@ function drawShots() {
 }
 function turn(s) { const [c, g] = canvas(s.c.height, s.c.width); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(s.c, 0, 0); s.c = c; s.id = ++made; }
 
-/* Claude takes a limited number of pictures in one question, four on claude.ai, and sees each at about 1.2 megapixels. So a photo goes once whole
+/* The AI takes a limited number of pictures in one question, four on claude.ai, and sees each at about 1.2 megapixels. So a photo goes once whole
    and again in enlarged, overlapping parts. When they do not all fit, the small print is copied first, a photo at a time, and the
    check then works with this copy and the whole photos. */
 const fit = (w, hh) => Math.min(1, Math.sqrt(1.15e6 / (w * hh)), 1568 / Math.max(w, hh)), LAP = 0.06;
@@ -111,26 +111,28 @@ async function pieces(max) {
   return { pics, jobs };
 }
 
-/* ---------- asking Claude ---------- */
-const reader = window.READER || null;                                                                        // reader.js: away from claude.ai, with the visitor's own API key
+/* ---------- asking the AI ---------- */
+const reader = window.READER || null;                                                                        // reader.js: away from claude.ai, through our own server
+const AI = reader ? 'The AI' : 'Claude';
 let sample = reader?.sample || null, caps = reader?.limits || null, off = hosted || reader ? '' : 'folder', busy = null, last = '';
 const link = !hosted ? Promise.resolve() : window.claude.use('sample').catch(() => null).then(async s => { sample = s; caps = s && await s.limits().catch(() => null); if (!s || (caps && !caps.images)) off = 'claude'; state(); });
+const free = () => { const l = reader.left; return !l ? '' : !l.site ? 'All free checks of this website are used up for today. New ones are free from 5:30 in the morning, Indian time. ' : !l.you ? 'You have used your free checks for today. New ones are free from 5:30 in the morning, Indian time. ' : `You have ${l.you === 1 ? 'one free check' : l.you + ' free checks'} left today. `; };
 function state() {
   $('run').textContent = off ? 'Open the checklist' : 'Check the label'; $('run').disabled = $('hand').disabled = !!busy; $('hand').hidden = !reader; $('stop').hidden = $('wait').hidden = !busy;
   $('go-t').textContent = off === 'folder' ? 'Photos cannot be read here. You can go through the checklist and type in what the label says. The figures are then checked.'
     : off ? 'Claude cannot be reached in this view, so photos cannot be read. You can go through the checklist and type in what the label says. The figures are then checked.'
-      : reader ? (reader.key ? 'Your photos go straight from this browser to Anthropic, the company behind Claude. Each check is charged to your API key.' : 'To have photos read, add them and your API key above.')
+      : reader ? free() + 'Your photos go through our server to Google, whose AI Gemma reads them.'
       : 'Your photos are sent to Claude and count towards your Claude usage. The first time, claude.ai asks for your permission.';
   $('r-more').hidden = !(res?.by === 'claude' && !off && !busy && shots.length && rest().length);
 }
 /* Copies the small print, two questions at a time. The second waits until the first is answered, because claude.ai may have to ask for
    permission first. What was copied is kept while the page is open, so the rest of a check does not need it again. */
 const copies = new Map();
-async function copyPrint(jobs, me, again, tell) {
+async function copyPrint(jobs, me, again, tell, onFull) {
   const out = [], seen = new Set(); let next = 0, go; const allowed = new Promise(ok => { go = ok; }); if (again) copies.clear();
   const one = async i => {
     const key = jobs[i].map(p => p.id + p.what).join('|');
-    if (!copies.has(key)) { const r = await sample(LAW.reading(jobs[i]), { images: jobs[i].map(p => p.blob), signal: me.signal, ...(again ? { cache: false } : {}), onText: go }); copies.set(key, r.text.trim() + (r.truncated ? '\n(The copy stops here.)' : '')); }
+    if (!copies.has(key)) { const r = await sample(LAW.reading(jobs[i]), { images: jobs[i].map(p => p.blob), signal: me.signal, ...(again ? { cache: false } : {}), onText: go, onFull }); copies.set(key, r.text.trim() + (r.truncated ? '\n(The copy stops here.)' : '')); }
     out[i] = copies.get(key); jobs[i].forEach(p => seen.add(p.i)); tell(seen.size);
   };
   const line = async () => { while (next < jobs.length) await one(next++); go(); };
@@ -139,16 +141,17 @@ async function copyPrint(jobs, me, again, tell) {
 const rest = () => LAW.forPack(ctx()).filter(r => !r.by && !res.seen[r.id] && !res.hand[r.id]).map(r => r.id);
 const WHY = {
   not_granted: 'Claude was not allowed to read the photos. Press “Check the label” again and allow it.', session_expired: 'You are signed out of claude.ai. Reload the page and sign in.',
-  image_rejected: 'One of the photos could not be used. Save it as JPG, add it again and repeat the check.', refused: 'Claude gave no answer for these photos. Try other photos of the label.', prompt_too_large: 'The photos are too large together. Remove some and try again.'
+  image_rejected: 'One of the photos could not be used. Save it as JPG, add it again and repeat the check.', refused: AI + ' gave no answer for these photos. Try other photos of the label.', prompt_too_large: 'The photos are too large together. Remove some and try again.'
 };
 function trouble(t) { $('go-e').replaceChildren(...[t].flat()); if (t) { state(); $('run').focus(); } }           // a text, or pieces of text and links
 async function run(ids) {
   if (busy) return; trouble('');
   if (off) return byHand();
   if (!shots.length) { $('photo-e').textContent = 'Add at least one photo of the label first.'; return $('photo-b').focus(); }
-  if (reader && !reader.key) return reader.ask('Add your API key first.'); if (reader) reader.spent = 0;
+  if (!ids) reader?.start();
   const me = busy = new AbortController(), show = t => { if (busy === me && $('wait-t').textContent !== t) $('wait-t').textContent = t; }; let part = '', c, slow;
-  const say = t => { clearTimeout(slow); slow = setTimeout(show, 75000, 'Claude is still at it. A label with a lot of small print takes a few minutes.'); show(t); };
+  const full = () => say('The free AI is full at the moment. Waiting for a free place, which can take a few minutes.');
+  const say = t => { clearTimeout(slow); slow = setTimeout(show, 75000, AI + ' is still at it. A label with a lot of small print takes a few minutes.'); show(t); };
   state(); say('Preparing the photos.');
   try {
     await link; if (busy !== me) return; if (off) { busy = null; state(); return byHand(); }
@@ -156,34 +159,32 @@ async function run(ids) {
     const { pics, jobs } = await pieces(max), n = LAW.forPack(c).filter(r => !r.by && (!ids || ids.includes(r.id))).length, key = LAW.question(c, pics, ids) + shots.map(s => s.id), again = key === last; if (busy !== me) return;
     let copy = []; const small = [...new Set(jobs.flat().map(p => p.i))], of = small.map(called);
     if (jobs.length) {
-      say('Claude is copying the small print first.');
-      copy = await copyPrint(jobs, me, again, k => { if (k < small.length) say(`Small print copied from ${k} of ${small.length} photos.`); }); if (busy !== me) return;
+      say(AI + ' is copying the small print first.');
+      copy = await copyPrint(jobs, me, again, k => { if (k < small.length) say(`Small print copied from ${k} of ${small.length} photos.`); }, full); if (busy !== me) return;
     }
-    say(`Claude is ${jobs.length ? 'checking the label' : 'reading the photos'}. This can take a few minutes.`);
-    const r = await sample(LAW.question(c, pics, ids, copy, of), { images: pics.map(p => p.blob), signal: me.signal, modelTier: 'complex', ...(again ? { cache: false } : {}), onText: ({ text }) => {
-      if (busy !== me) return; part = text; const at = text.indexOf('"findings"'), d = at < 0 ? 0 : (text.slice(at).match(/"id"\s*:/g) || []).length; say(d < 5 ? 'Claude is reading the text on the label.' : `${Math.min(n, d - d % 5)} of ${n} points checked.`);
+    say(`${AI} is ${jobs.length ? 'checking the label' : 'reading the photos'}. This can take a few minutes.`);
+    const r = await sample(LAW.question(c, pics, ids, copy, of), { images: pics.map(p => p.blob), signal: me.signal, modelTier: 'complex', ...(again ? { cache: false } : {}), onFull: full, onText: ({ text }) => {
+      if (busy !== me) return; part = text; const at = text.indexOf('"findings"'), d = at < 0 ? 0 : (text.slice(at).match(/"id"\s*:/g) || []).length; say(d < 5 ? AI + ' is reading the text on the label.' : `${Math.min(n, d - d % 5)} of ${n} points checked.`);
     } });
     if (busy !== me) return; last = key; busy = null; if (!take(r.text, c, ids)) trouble('The answer could not be used. Try again.');
   } catch (e) {
     if (busy !== me) return; busy = null; const k = e?.code;
     if (k === 'cancelled') return;
-    if (k === 'key') return reader.ask(e.say);
-    if (['sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed', 'images_unavailable'].includes(k)) { off = 'claude'; state(); return trouble('Claude cannot read photos in this view.'); }
+    if (['sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed', 'images_unavailable'].includes(k)) { off = 'claude'; state(); return trouble(AI + ' cannot read photos in this view.'); }
     if (k !== 'refused' && c && take(part && e?.text || part, c, ids, 5)) return;                                    // what arrived before the break is still useful
-    trouble(e?.say || (k === 'many' ? `Claude takes up to ${e.max} photos here. Remove ${shots.length - e.max} and try again.` : k === 'rate_limited' ? (e.reason === 'usage_limit' ? 'Your Claude usage limit is reached. Try again after it resets.' : 'Claude is busy at the moment. Try again in a minute.') : WHY[k] || 'The check did not finish. Try again.'));
+    trouble(e?.say || (k === 'many' ? `${AI} takes up to ${e.max} photos here. Remove ${shots.length - e.max} and try again.` : k === 'rate_limited' ? (e.reason === 'usage_limit' ? 'Your Claude usage limit is reached. Try again after it resets.' : 'Claude is busy at the moment. Try again in a minute.') : WHY[k] || 'The check did not finish. Try again.'));
   } finally { clearTimeout(slow); me.abort(); if (busy === me) busy = null; state(); }
 }
 function stop() { const b = busy; busy = null; b?.abort(); state(); $('run').focus(); }
 
 /* ---------- the result ----------
-   res: what Claude found (seen, facts), what was changed by hand (hand, changed), and when. Photos are not part of it. */
+   res: what the AI found (seen, facts), what was changed by hand (hand, changed), and when. Photos are not part of it. */
 let res = null, shown = '', listed = null, timer = 0;
 const ctx = () => LAW.context({ ...pack(), ...(res ? { lang: res.lang } : {}) }), empty = v => (Array.isArray(v) ? !v.length : v && typeof v === 'object' ? !Object.keys(v).length : !v);
 function take(text, c, ids, least = 1) {
   const a = LAW.answer(text); if (Object.keys(a.seen).length < least) return false;
-  const cost = reader?.spent > 0 ? reader.spent : 0;                                                          // 0: not known
-  if (ids && res) { res.cost = res.cost && cost ? res.cost + cost : 0; Object.assign(res.seen, a.seen); for (const k in a.facts || {}) if (empty(res.facts[k])) res.facts[k] = a.facts[k]; present(); }
-  else put({ by: 'claude', t: Date.now(), n: shots.length, lang: c.lang, cost, seen: a.seen, facts: a.facts || LAW.cleanFacts({}), hand: {}, changed: [] });
+  if (ids && res) { Object.assign(res.seen, a.seen); for (const k in a.facts || {}) if (empty(res.facts[k])) res.facts[k] = a.facts[k]; present(); }
+  else put({ by: 'claude', t: Date.now(), n: shots.length, lang: c.lang, seen: a.seen, facts: a.facts || LAW.cleanFacts({}), hand: {}, changed: [] });
   return true;
 }
 function byHand() { put(res?.by === 'you' ? res : { by: 'you', t: Date.now(), n: 0, lang: $('k-lang').value, seen: {}, facts: LAW.cleanFacts({}), hand: {}, changed: [] }); }
@@ -228,7 +229,7 @@ function draw() {
   $('result').hidden = false; $('h-result').textContent = me ? 'Checklist for this label' : 'What the check found'; $('h-read').textContent = me ? 'What the label says' : 'What was read from the photos';
   $('read-t').textContent = me ? 'Type in what is printed. The licence number, nutrition figures, dates, price and claims are checked as you type.' : 'Correct anything that was misread. The licence number, nutrition figures, dates, price and claims are checked again as you type.';
   $('r-note').textContent = me ? 'Compare each point with your label and set its status. This list is an aid, not an FSSAI approval.'
-    : `Claude read ${res.n === 1 ? 'one photo' : res.n + ' photos'} on ${day(res.t)}. It can misread small or blurred print, so compare each point with the pack. This is an aid, not an FSSAI approval.${res.cost ? ` The check cost about $${Math.max(res.cost, 0.01).toFixed(2)}.` : ''}`;
+    : `${AI} read ${res.n === 1 ? 'one photo' : res.n + ' photos'} on ${day(res.t)}. It can misread small or blurred print, so compare each point with the pack. This is an aid, not an FSSAI approval.`;
   score(a); const f = SET.find(s => s[0] === shown)[2], fresh = !listed; if (fresh) listed = new Set();
   const now = a.filter(x => f(x.s) || listed.has(x.id)), left = me ? 0 : rest().length; now.forEach(x => listed.add(x.id)); if (!me) now.sort((p, q) => LAW.RANK[q.s] - LAW.RANK[p.s]);
   if (left) $('r-note').append(` ${left === 1 ? 'One point was' : left + ' points were'} not checked.`);
@@ -265,7 +266,7 @@ function drawTable() {
 /* ---------- the report ---------- */
 function report() {
   const c = ctx(), a = all().sort((p, q) => LAW.RANK[q.s] - LAW.RANK[p.s]), F = res.facts, name = [F.brand, F.product].filter(Boolean).join(' ') || 'Food label';
-  return { c, name, a, part: k => a.filter(x => SET.find(s => s[0] === k)[2](x.s)), ref: x => x.r.ref.map(([d, n]) => LAW.DOC[d][0] + (n ? ', ' + n : '')).join('; '), head: `${LAW.KIND[c.kind].split(':')[0]}. Checked on ${day(res.t)}${res.by === 'you' ? ', by hand' : `, ${res.n === 1 ? 'one photo' : res.n + ' photos'} read by Claude`}.`, tail: 'This is an aid, not an FSSAI approval. Compare every point with the pack before you print.' };
+  return { c, name, a, part: k => a.filter(x => SET.find(s => s[0] === k)[2](x.s)), ref: x => x.r.ref.map(([d, n]) => LAW.DOC[d][0] + (n ? ', ' + n : '')).join('; '), head: `${LAW.KIND[c.kind].split(':')[0]}. Checked on ${day(res.t)}${res.by === 'you' ? ', by hand' : `, ${res.n === 1 ? 'one photo' : res.n + ' photos'} read by ${reader ? 'an AI' : 'Claude'}`}.`, tail: 'This is an aid, not an FSSAI approval. Compare every point with the pack before you print.' };
 }
 function asText() {
   const { c, name, part, ref, head, tail } = report(), out = [`Label check: ${name}`, head, ''];
@@ -293,7 +294,7 @@ const store = { get() { try { return JSON.parse(localStorage.getItem(KEEP)); } c
 const keep = () => store.set({ pack: pack(), res });
 function bring(o) {
   const r = o?.res, ok = (x, f) => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([k, v]) => LAW.BY[k] && f(v))); if (o?.pack) fillPack(o.pack);
-  if (!r?.facts || !(r.t > 0)) return; res = { by: r.by === 'you' ? 'you' : 'claude', t: r.t, n: r.n || 1, lang: r.lang, cost: r.cost > 0 ? +r.cost : 0, seen: ok(r.seen, v => v?.s in LAW.RANK), facts: LAW.cleanFacts(r.facts), hand: ok(r.hand, v => v in LAW.RANK), changed: Array.isArray(r.changed) ? r.changed.map(String) : [] };
+  if (!r?.facts || !(r.t > 0)) return; res = { by: r.by === 'you' ? 'you' : 'claude', t: r.t, n: r.n || 1, lang: r.lang, seen: ok(r.seen, v => v?.s in LAW.RANK), facts: LAW.cleanFacts(r.facts), hand: ok(r.hand, v => v in LAW.RANK), changed: Array.isArray(r.changed) ? r.changed.map(String) : [] };
   shown = ''; listed = null; draw(); drawFacts(); state();
 }
 

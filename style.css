@@ -168,6 +168,10 @@ select{appearance:none;padding-right:44px;background:var(--white) url("data:imag
 .foot :focus-visible{outline-color:#fff}
 .base{margin-top:42px;border-top:1px solid rgb(255 255 255/.28);padding:18px 0 24px;font-size:15px;color:var(--sky)}
 .base .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 40px}
+/* who made the site: the last line of both footers */
+.made{flex-basis:100%}
+.made a{color:#fff;font-weight:700}
+.base .made{margin-top:6px}
 
 /* ---------- opening ---------- */
 .hero,.band{background:var(--blue);color:#fff}

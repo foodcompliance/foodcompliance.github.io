@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400..800&family=Archivo:wdth,wght@100..125,400..800&display=swap">
-<link rel="stylesheet" href="style.css?v=05ee2011">
+<link rel="stylesheet" href="style.css?v=1e2501f2">
 </head>
 <body>
 
@@ -26,17 +26,18 @@
       <p class="opening" role="status">Opening your account…</p>
       <form id="lg" novalidate>
         <div class="two-way" id="lg-tabs"><button type="button" id="lg-in" aria-pressed="true">Log in</button><button type="button" id="lg-up" aria-pressed="false">Sign up</button></div>
-        <h2 id="lg-h" class="vh">Log in</h2>
+        <h2 id="lg-h" class="vh" tabindex="-1">Log in</h2>
         <p id="lg-p"></p>
         <p class="warnbox" id="lg-web" hidden>Google login does not work inside this app. Open the site in Chrome or Safari, or use an e-mail address and a password.</p>
         <button class="b google" type="button" id="lg-google"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.150-3.090-.380-4.550H24v9.020h12.940c-.580 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.480-1.450-.760-2.990-.760-4.590s.270-3.140.760-4.590l-7.980-6.190C.920 16.460 0 20.120 0 24c0 3.880.920 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>Continue with Google</button>
         <p class="or" id="lg-or"><span>or with your e-mail</span></p>
-        <label class="f"><span>E-mail</span><input id="lg-m" type="email" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="lg-e"></label>
+        <label class="f" id="lg-m-f"><span>E-mail</span><input id="lg-m" type="email" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="lg-e"></label>
         <div class="f" id="lg-w-f"><label for="lg-w">Password</label><div class="pw"><input id="lg-w" type="password" name="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200" aria-describedby="lg-tip lg-e"><button class="b" type="button" id="lg-see" aria-pressed="false" aria-label="Show the password">Show</button></div><p class="s" id="lg-tip" hidden>At least 8 characters.</p></div>
         <p class="err" id="lg-e" role="alert"></p>
         <button class="b main" type="submit" id="lg-go">Log in</button>
         <button class="t" type="button" id="lg-lost">Forgot your password?</button>
         <button class="t" type="button" id="lg-back" hidden>Back to log in</button>
+        <div class="end-row" id="lg-more" hidden><button class="t" type="button" id="lg-again">Send the mail again</button><button class="t" type="button" id="lg-other">Use another e-mail address</button></div>
         <p class="s" id="lg-law" hidden>Your e-mail address and your recipes are kept in a database at Google Firebase in Mumbai. You can delete your account and everything in it at any time.</p>
       </form>
     </div>
@@ -345,7 +346,6 @@
     <div id="me-a">
       <p class="mail" id="me-mail"></p>
       <p class="s" id="me-way"></p>
-      <div class="warnbox" id="me-check" hidden><p>Your e-mail address is not confirmed yet. Press the link in the e-mail you got, so that you can always get a new password.</p><button class="t" type="button" id="me-again">Send the link again</button></div>
       <div class="end-row"><button class="b main" type="button" id="me-out">Log out</button><button class="b" type="button" id="me-new">Change password</button><button class="b" type="button" id="me-x">Close</button></div>
       <button class="t bad" type="button" id="me-del">Delete my account</button>
     </div>
@@ -362,9 +362,9 @@
 
 <p class="lost" id="lost" role="alert" hidden>Part of this page did not load. Check your connection and reload the page.</p>
 <script>addEventListener('error', e => { if (e.target.tagName === 'SCRIPT' && !('later' in e.target.dataset)) document.getElementById('lost').hidden = false; }, true);</script>
-<script src="vendor/firebase.js?v=2abe0827"></script>
+<script src="vendor/firebase.js?v=35f64a0b"></script>
 <script src="firebase-config.js?v=634f4975"></script>
-<script src="account.js?v=2b3de5a3"></script>
+<script src="account.js?v=ddc88749"></script>
 <script src="data/usda-fdc.js?v=1973bedb"></script>
 <script src="labels.js?v=ef82bd3d"></script>
 <script src="foods.js?v=29b6b138"></script>

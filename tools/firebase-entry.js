@@ -11,14 +11,18 @@ window.FIRE = function start(config, emulator) {
   const google = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
   const plain = u => u && { id: u.uid, email: u.email || '', name: u.displayName || '', checked: u.emailVerified, ways: u.providerData.map(p => p.providerId) };
   const col = id => collection(db, 'users', id, 'saved');
+  /* The database and our own server look for "e-mail confirmed" in the note signed by Firebase. A note from before the confirmation is good for an hour, so a new one is fetched. */
+  const renew = async u => { if (u?.emailVerified && !(await u.getIdTokenResult()).claims.email_verified) await u.getIdToken(true); };
+  const mail = u => sendEmailVerification(u, { url: location.origin + location.pathname });
+  let turn = 0;
   return {
-    onUser: f => onAuthStateChanged(auth, u => f(plain(u))),
+    onUser: f => onAuthStateChanged(auth, async u => { const n = ++turn; await renew(u).catch(() => {}); if (n === turn) f(plain(u)); }),
     google: () => signInWithPopup(auth, google()).then(r => plain(r.user)),
-    signUp: async (email, word) => { const r = await createUserWithEmailAndPassword(auth, email, word); sendEmailVerification(r.user).catch(() => {}); return plain(r.user); },
+    signUp: async (email, word) => { const r = await createUserWithEmailAndPassword(auth, email, word); await mail(r.user).catch(() => { throw { code: 'mail' }; }); return plain(r.user); },
     signIn: (email, word) => signInWithEmailAndPassword(auth, email, word).then(r => plain(r.user)),
     reset: email => sendPasswordResetEmail(auth, email),
-    verify: () => sendEmailVerification(auth.currentUser),
-    again: async () => { await reload(auth.currentUser); return plain(auth.currentUser); },
+    verify: () => mail(auth.currentUser),
+    again: async () => { await reload(auth.currentUser); await renew(auth.currentUser); return plain(auth.currentUser); },
     signOut: () => signOut(auth),
     /* a note signed by Firebase that says who is logged in. Our own server asks for it, see reader.js */
     pass: () => auth.currentUser.getIdToken(),

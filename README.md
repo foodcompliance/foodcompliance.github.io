@@ -6,12 +6,12 @@
 - **Label photo check:** add photos of a pack and get a list of what is missing or wrong against the FSSAI labelling rules, what to print instead, and the regulation behind each point. An AI model reads the photos, free of charge for the visitor and with a few checks a day. The same rules can also be gone through as a checklist, with the figures typed in by hand.
 - **Rules and data:** the regulations, the sources and how the figures are worked out.
 
-Visitors sign up with Google or with an e-mail address and a password. Their recipes and their own raw materials are saved in their account, and they can open them on any device.
+Visitors sign up with Google or with an e-mail address and a password. With a password, the site opens only after they have opened the link in the confirmation mail. Their recipes and their own raw materials are saved in their account, and they can open them on any device.
 
 ## Accounts and the database
 
 - [Firebase](https://firebase.google.com/), a service of Google, looks after the logins (Firebase Authentication) and the recipes (Cloud Firestore, in Mumbai). Only the photo check has a server of its own, see below.
-- `firestore.rules` lets every user read and write only `users/<their id>/saved/…`. **The rules in this file are not put in place by a push.** After a change, paste them into the Firebase console under Firestore Database, Rules, and press Publish.
+- `firestore.rules` lets every user read and write only `users/<their id>/saved/…`, and only with a confirmed e-mail address. The photo check asks for the same. **The rules in this file are not put in place by a push.** After a change, paste them into the Firebase console under Firestore Database, Rules, and press Publish.
 - `firebase-config.js` names the project. Its values are public by design. No service account key and no password may ever be put into this repository.
 - `account.js` is the login screen and the account window (log out, new password, delete the account with all its data). `app.js` saves through it and knows nothing about Firebase.
 - A new web address of the site has to be added in the Firebase console under Authentication, Settings, Authorised domains, and a new Firebase project also in the Content-Security-Policy in `index.html` (`frame-src`).

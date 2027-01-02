@@ -119,7 +119,9 @@ select{appearance:none;padding-right:44px;background:var(--white) url("data:imag
 .login .err{margin:12px 0 10px;min-height:0;font-size:15.5px}
 .login .err:empty{margin:20px 0 0}
 .err.good{color:var(--green)}
-.login #lg-lost,.login #lg-back{margin:8px 0 0 -9px}
+.login #lg-lost,.login #lg-back,.login #lg-more{margin:8px 0 0 -9px}
+.login #lg-h:not(.vh){font-size:28px;line-height:1.1;outline:0}
+.login #lg-p b{overflow-wrap:anywhere}
 .login #lg-law{margin-top:14px}
 .login #lg-tip{margin-top:6px}
 .two-way{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--blue)}

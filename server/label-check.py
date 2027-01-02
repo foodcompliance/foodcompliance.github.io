@@ -64,7 +64,7 @@ def visitor(header):
     n, e = k; size = (n.bit_length() + 7) // 8; end = SHA256 + hashlib.sha256((head + '.' + body).encode()).digest()
     want = b'\0\1' + b'\xff' * (size - 3 - len(end)) + b'\0' + end; num = int.from_bytes(sig)
     if len(sig) != size or num >= n or not hmac.compare_digest(pow(num, e, n).to_bytes(size), want): raise No(401, 'login')
-    try: c = json.loads(raw(body)); now = time.time(); fine = c['aud'] == PROJECT and c['iss'] == 'https://securetoken.google.com/' + PROJECT and c['exp'] > now and c['iat'] < now + 300 and isinstance(c['sub'], str) and 0 < len(c['sub']) <= 128
+    try: c = json.loads(raw(body)); now = time.time(); fine = c['aud'] == PROJECT and c['iss'] == 'https://securetoken.google.com/' + PROJECT and c['exp'] > now and c['iat'] < now + 300 and c.get('email_verified') is True and isinstance(c['sub'], str) and 0 < len(c['sub']) <= 128
     except Exception: fine = False
     if not fine: raise No(401, 'login')
     return c['sub']

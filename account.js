@@ -1,12 +1,12 @@
 /* Logging in, signing up and the account window. Firebase, a service of Google, keeps the accounts and the recipes:
    vendor/firebase.js is its code, firebase-config.js names the project, firestore.rules says who may read what.
-   Nothing of the site is shown before somebody is logged in. app.js asks GATE and ACCOUNT, and knows nothing about Firebase. */
+   Nothing of the site is shown before somebody is logged in and has confirmed the e-mail address. app.js asks GATE and ACCOUNT, and knows nothing about Firebase. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id), WHO = 'nutrition-label-maker-user', OLD = ['-claude-key', '-check', '-view', '-unsaved'].map(x => 'nutrition-label-maker' + x);
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* this view keeps nothing */ } };
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-let user = null, open = false, mode = 'in', busy = false, leaving = false; const fns = [];
+let user = null, guest = null, open = false, mode = 'in', from = 'in', busy = false, leaving = false; const fns = [];
 window.GATE = { get open() { return open; }, enter() {}, lock() {}, whenOpen(f) { fns.push(f); if (open) f(); } };
 
 const SAY = {
@@ -15,6 +15,7 @@ const SAY = {
   'too-many-requests': 'Too many tries. Wait a few minutes and try again.', 'network-request-failed': 'No connection. Check the internet and try again.', 'user-disabled': 'This account has been switched off. Write to the address below.',
   'popup-blocked': 'The browser blocked the Google window. Allow pop-ups for this site and press the button again.', 'popup-closed-by-user': 'The Google window was closed before the login was finished.', 'cancelled-popup-request': '', 'user-cancelled': 'Google did not get your permission, so you are not logged in.',
   'user-mismatch': 'That is a different Google account. Choose the one of this account.', 'operation-not-allowed': 'This way of logging in is not switched on yet.', 'unauthorized-domain': 'Google login is not switched on for this address yet.', 'quota-exceeded': 'Too many e-mails were sent today. Try again tomorrow.',
+  mail: 'Your account is made, but the mail could not be sent. Wait a minute and press “Send the mail again”.',
   'web-storage-unsupported': 'This browser blocks the storage that a login needs. Allow cookies for this site.', 'operation-not-supported-in-this-environment': 'Logging in does not work in this view. Open the site in Chrome, Edge or Safari.',
 };
 for (const [a, b] of [['wrong-password', 'invalid-credential'], ['user-not-found', 'invalid-credential'], ['invalid-login-credentials', 'invalid-credential']]) SAY[a] = SAY[b];
@@ -41,16 +42,17 @@ window.ACCOUNT = {
 const WORDS = {
   in: ['Log in', 'Log in', 'Log in to open your saved recipes.'], up: ['Sign up', 'Make my account', 'It is free. You can then open your recipes on any phone or computer.'],
   lost: ['New password', 'Send the link', 'Type your e-mail address. You get a link to choose a new password.'],
+  mail: ['Check your e-mail', 'I have opened the link', ''],
 };
 function show(m, keep) {
-  mode = m; const [title, button, text] = WORDS[m];
+  mode = m; const [title, button, text] = WORDS[m], mail = m === 'mail', form = m === 'in' || m === 'up';
   $('lg-h').textContent = title; $('lg-p').textContent = text; $('lg-go').textContent = button;
-  $('lg-in').setAttribute('aria-pressed', String(m === 'in')); $('lg-up').setAttribute('aria-pressed', String(m === 'up')); $('lg-tabs').hidden = m === 'lost'; $('lg-google').hidden = $('lg-or').hidden = $('lg-w-f').hidden = m === 'lost';
-  $('lg-web').hidden = m === 'lost' || !inApp; $('lg-lost').hidden = m !== 'in'; $('lg-back').hidden = m !== 'lost'; $('lg-tip').hidden = m !== 'up'; $('lg-law').hidden = m !== 'up';
+  $('lg-in').setAttribute('aria-pressed', String(m === 'in')); $('lg-up').setAttribute('aria-pressed', String(m === 'up')); $('lg-tabs').hidden = $('lg-google').hidden = $('lg-or').hidden = $('lg-w-f').hidden = !form; $('lg-h').classList.toggle('vh', !mail);
+  $('lg-m-f').hidden = mail; $('lg-more').hidden = !mail; $('lg-web').hidden = !form || !inApp; $('lg-lost').hidden = m !== 'in'; $('lg-back').hidden = m !== 'lost'; $('lg-tip').hidden = m !== 'up'; $('lg-law').hidden = m !== 'up';
   $('lg-w').autocomplete = m === 'up' ? 'new-password' : 'current-password'; if (!keep) tell('');
 }
 function tell(t, good) { $('lg-e').textContent = t; $('lg-e').classList.toggle('good', !!good); for (const id of ['lg-m', 'lg-w']) $(id).removeAttribute('aria-invalid'); }
-function hold(on, id) { busy = on; for (const b of ['lg-go', 'lg-google', 'lg-in', 'lg-up']) $(b).disabled = on; $('lg').classList.toggle('busy', on); if (on && id) $(id).classList.add('works'); else for (const b of ['lg-go', 'lg-google']) $(b).classList.remove('works'); }
+function hold(on, id) { const all = ['lg-go', 'lg-google', 'lg-in', 'lg-up', 'lg-again', 'lg-other']; busy = on; for (const b of all) $(b).disabled = on; $('lg').classList.toggle('busy', on); if (on && id) $(id).classList.add('works'); else for (const b of all) $(b).classList.remove('works'); }
 /* the browsers inside other apps, which Google does not let anybody log in from */
 const inApp = /; wv\)|FBAN|FBAV|Instagram|Line\/|MicroMessenger|LinkedInApp|Snapchat/i.test(navigator.userAgent);
 async function go(f, id) {
@@ -62,7 +64,7 @@ $('lg-in').addEventListener('click', () => show('in')); $('lg-up').addEventListe
 $('lg-lost').addEventListener('click', () => { show('lost'); $('lg-m').focus(); }); $('lg-back').addEventListener('click', () => show('in'));
 $('lg-google').addEventListener('click', () => go(() => fire.google(), 'lg-google'));
 $('lg').addEventListener('submit', async e => {
-  e.preventDefault(); const m = $('lg-m').value.trim(), w = $('lg-w').value, wrong = (id, t) => { tell(t); $(id).setAttribute('aria-invalid', 'true'); $(id).focus(); };
+  e.preventDefault(); if (mode === 'mail') return look(true); const m = $('lg-m').value.trim(), w = $('lg-w').value, wrong = (id, t) => { tell(t); $(id).setAttribute('aria-invalid', 'true'); $(id).focus(); };
   if (!m) return wrong('lg-m', SAY['missing-email']); if (!/^\S+@\S+\.\S+$/.test(m)) return wrong('lg-m', SAY['invalid-email']);
   if (mode === 'lost') { if (await go(() => fire.reset(m), 'lg-go')) { hold(false); show('in', true); tell(`If there is an account for ${m}, a link is on its way. Look in the spam folder too.`, true); } return; }
   if (!w) return wrong('lg-w', SAY['missing-password']); if (mode === 'up' && w.length < 8) return wrong('lg-w', SAY['weak-password']);
@@ -71,13 +73,34 @@ $('lg').addEventListener('submit', async e => {
 for (const [see, box] of [['lg-see', 'lg-w'], ['me-see', 'me-w']]) $(see).addEventListener('click', () => { const on = $(box).type === 'password'; $(box).type = on ? 'text' : 'password'; $(see).textContent = on ? 'Hide' : 'Show'; $(see).setAttribute('aria-pressed', String(on)); $(box).focus(); });
 for (const id of ['lg-m', 'lg-w']) $(id).addEventListener('input', () => { $(id).removeAttribute('aria-invalid'); if (!$('lg-e').classList.contains('good')) $('lg-e').textContent = ''; });
 
+/* ---------- the e-mail address has to be confirmed first ---------- */
+let clock = 0, until = 0;
+/* asks Firebase whether the link was opened, perhaps on another phone. On its own every few seconds, for half an hour */
+async function look(asked) {
+  if (!guest || (asked && busy)) return; clearTimeout(clock); const id = guest.id;
+  if (asked) { tell(''); hold(true, 'lg-go'); }
+  try { const u = await fire.again(); if (guest?.id !== id) return; if (u.checked) return arrive(u); if (asked) tell('The link has not been opened yet. Look for the mail in your inbox and in the spam folder.'); }
+  catch (e) { if (asked && guest) tell(say(e)); }
+  if (asked) hold(false); next();
+}
+function next() { clearTimeout(clock); if (guest && !document.hidden && Date.now() < until) clock = setTimeout(look, 4000); }
+document.addEventListener('visibilitychange', () => { if (guest && !document.hidden) { until = Date.now() + 18e5; look(); } });
+$('lg-again').addEventListener('click', async () => { if (await go(() => fire.verify(), 'lg-again')) { hold(false); tell('A new mail is on its way. Use the link in the newest one.', true); } });
+$('lg-other').addEventListener('click', () => go(() => fire.signOut(), 'lg-other'));
+function hail(u) {
+  const first = !guest; guest = u; hold(false); wait(false); if (!first) return;
+  from = mode; show('mail'); $('lg-p').replaceChildren('Open the link in the mail we sent to ', Object.assign(document.createElement('b'), { textContent: u.email }), '. Then this page opens by itself. The mail may be in your spam folder.');
+  $('lg-h').focus({ preventScroll: true }); until = Date.now() + 18e5; next();
+}
+
 /* ---------- who is here ---------- */
 function wait(on) { $('gate').classList.toggle('wait', on); }
 function arrive(u) {
   if (u && open) { if (u.id !== user.id) location.reload(); else { user = u; draw(); } return; }
-  if (!u) { if (open || leaving) { location.replace(location.pathname); return; } wait(false); hold(false); return; }
+  if (!u) { if (open || leaving) { location.replace(location.pathname); return; } if (guest) { guest = null; clearTimeout(clock); put(WHO, null); show(from); } wait(false); hold(false); return; }
   const last = get(WHO); if (last && last !== u.id) OLD.forEach(k => put(k, null));      // somebody else used this browser before
-  user = u; put(WHO, u.id); open = true; hold(false); $('lg-w').value = ''; draw(); wait(false); fns.forEach(f => f());
+  put(WHO, u.id); $('lg-w').value = ''; if (!u.checked) return hail(u);
+  guest = null; clearTimeout(clock); user = u; open = true; hold(false); draw(); wait(false); fns.forEach(f => f());
 }
 if (get(WHO)) wait(true);
 ready.then(f => f.onUser(arrive), e => { wait(false); tell(say(e)); });
@@ -88,14 +111,13 @@ const byWord = () => user.ways.includes('password'), byGoogle = () => user.ways.
 function draw() {
   $('me-i').textContent = (user.name || user.email || '?').trim().charAt(0).toUpperCase(); $('me-mail').textContent = user.email;
   $('me-way').textContent = byGoogle() ? 'You log in with Google.' : 'You log in with this e-mail address and a password.';
-  $('me-check').hidden = user.checked || byGoogle(); $('me-new').hidden = !byWord();
+  $('me-new').hidden = !byWord();
 }
 function part(del) { $('me-a').hidden = del; $('me-b').hidden = !del; note(''); $('me-w').value = ''; $('me-w-f').hidden = !byWord(); }
 const note = (t, good) => { $('me-e').textContent = t; $('me-e').classList.toggle('good', !!good); };
 async function work(id, f) { const b = $(id); b.disabled = true; note(''); try { await f(); } catch (e) { note(say(e)); } b.disabled = false; }
-$('me').addEventListener('click', () => { part(false); $('me-out').textContent = 'Log out'; $('me-d').showModal(); if (!user.checked && !byGoogle()) fire.again().then(u => { user = u; draw(); }, () => {}); });
+$('me').addEventListener('click', () => { part(false); $('me-out').textContent = 'Log out'; $('me-d').showModal(); });
 $('me-x').addEventListener('click', () => $('me-d').close());
-$('me-again').addEventListener('click', () => work('me-again', async () => { await fire.verify(); note(`A new link is on its way to ${user.email}. Look in the spam folder too.`, true); }));
 $('me-new').addEventListener('click', () => work('me-new', async () => { await fire.reset(user.email); note(`A link to choose a new password is on its way to ${user.email}.`, true); }));
 let sure = false;
 $('me-out').addEventListener('click', () => work('me-out', async () => {

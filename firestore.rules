@@ -1,9 +1,9 @@
 rules_version = '2';
-// Every user can read and write only their own recipes and raw materials. Everything else is closed.
+// Every user can read and write only their own recipes and raw materials, once the e-mail address is confirmed. Everything else is closed.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{user}/saved/{id} {
-      function own() { return request.auth != null && request.auth.uid == user; }
+      function own() { return request.auth != null && request.auth.uid == user && request.auth.token.email_verified == true; }
       function fits(d) {
         return id.matches('^[A-Za-z0-9_-]{1,60}$') && d.t is number && d.name is string && d.name.size() <= 120
           && (d.kind == 'recipe'
